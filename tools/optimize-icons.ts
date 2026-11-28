@@ -23,7 +23,7 @@ async function optimizeIcons(directory: string): Promise<void> {
 
 async function main(): Promise<void> {
   try {
-    await optimizeIcons(process.argv[2] ?? 'apps/gblaster/src/assets/icons');
+    await optimizeIcons(process.argv[2] ?? 'src/assets/icons');
     console.log('SVG icons optimized');
   } catch (error: unknown) {
     console.error('Error optimizing SVG icons:', error);

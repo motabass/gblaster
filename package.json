@@ -21,6 +21,9 @@
       "onFail": "warn"
     }
   },
+  "nx": {
+    "includedScripts": []
+  },
   "scripts": {
     "ng": "nx",
     "nx": "nx",
@@ -29,8 +32,6 @@
     "build": "nx build gblaster",
     "build:prod": "nx build --prod",
     "build:prod:gblaster": "nx build gblaster --prod",
-    "build:file-drop-overlay": "nx build ui-components-file-drop-overlay --prod",
-    "publish:file-drop-overlay": "pnpm run build:file-drop-overlay && cd dist/libs/ui-components/file-drop-overlay/ && npm publish --access public",
     "test": "nx test",
     "deploy": "nx deploy",
     "lint": "nx run-many --target lint --all -- --fix",
@@ -47,7 +48,7 @@
     "format": "nx format:write",
     "format:write": "nx format:write",
     "format:check": "nx format:check",
-    "prettier": "pnpm exec prettier --config ./.prettierrc --write \"{apps,libs,tools,.github}/**/*.{scss,html,ts,js,json,md,yml,yaml,css}\"",
+    "prettier": "pnpm exec prettier --config ./.prettierrc --write \"{src,e2e,tools,.github}/**/*.{scss,html,ts,js,json,md,yml,yaml,css}\"",
     "update:all:pnpm": "pnpm update --latest --interactive",
     "update:all:ncu": "pnpm dlx npm-check-updates --upgrade --interactive --format group",
     "update:all:ncu:minor": "pnpm dlx npm-check-updates --upgrade --interactive --format group --target minor",
@@ -67,9 +68,9 @@
     "lint:interactive": "nx run-many --target lint-interactive --all",
     "optimize:icons": "ts-node --project tools/tsconfig.tools.json tools/optimize-icons.ts",
     "build:stats:gblaster": "pnpm run build:prod -- --stats-json --named-chunks",
-    "analyze:treemap:gblaster": "esbuild-visualizer --template treemap --metadata ./dist/apps/gblaster/stats.json --filename docs/analyzer-report-treemap.html",
-    "analyze:sunburst:gblaster": "esbuild-visualizer --template sunburst --metadata ./dist/apps/gblaster/stats.json --filename docs/analyzer-report-sunburst.html",
-    "analyze:network:gblaster": "esbuild-visualizer --template network --metadata ./dist/apps/gblaster/stats.json --filename docs/analyzer-report-network.html",
+    "analyze:treemap:gblaster": "esbuild-visualizer --template treemap --metadata ./dist/gblaster/stats.json --filename docs/analyzer-report-treemap.html",
+    "analyze:sunburst:gblaster": "esbuild-visualizer --template sunburst --metadata ./dist/gblaster/stats.json --filename docs/analyzer-report-sunburst.html",
+    "analyze:network:gblaster": "esbuild-visualizer --template network --metadata ./dist/gblaster/stats.json --filename docs/analyzer-report-network.html",
     "prepare": "husky",
     "knip": "knip"
   },

@@ -137,7 +137,7 @@ describe('SlidePanelComponent', () => {
 
       const toggleButton = fixture.nativeElement.querySelector('.slide-panel-toggle');
       expect(toggleButton).toBeTruthy();
-      expect(toggleButton.querySelector('mat-icon svg')).toBeTruthy();
+      expect(toggleButton.querySelector(':scope mat-icon svg')).toBeTruthy();
 
       expect(component['openedState']()).toBe(false);
 

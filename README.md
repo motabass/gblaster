@@ -2,6 +2,8 @@
 
 A web audio player PWA using latest Web APIs.
 
+The Angular application lives at the workspace root (`src/`), with Playwright tests in `e2e/`. Nx runs its build, serve, test, and lint targets; production builds are written to `dist/gblaster/`.
+
 ![github action](https://github.com/motabass/gblaster/actions/workflows/build.yml/badge.svg)
 [![codefactor](https://www.codefactor.io/repository/github/motabass/gblaster/badge)](https://www.codefactor.io/repository/github/motabass/gblaster)
 [![GitHub release](https://img.shields.io/github/release/motabass/gblaster.svg)](https://GitHub.com/motabass/gblaster/releases/)

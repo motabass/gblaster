@@ -127,7 +127,8 @@
     "sharedGlobals": [
       "{workspaceRoot}/nx.json",
       "{workspaceRoot}/tsconfig.base.json",
-      "{workspaceRoot}/.stylelintrc.json"
+      "{workspaceRoot}/.stylelintrc.json",
+      "{workspaceRoot}/.stylelintrc.base.json"
     ],
     "production": [
       "default",
@@ -172,14 +173,6 @@
       "plugin": "@nx/eslint/plugin",
       "options": {
         "targetName": "lint"
-      }
-    },
-    {
-      "plugin": "@nx/vitest",
-      "include": ["libs/helpers/**/*"],
-      "options": {
-        "testTargetName": "test",
-        "testMode": "run"
       }
     },
     {

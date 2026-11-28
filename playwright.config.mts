@@ -12,7 +12,7 @@ export default defineConfig({
     trace: 'on-first-retry'
   },
   webServer: {
-    command: 'pnpm exec nx serve gblaster',
+    command: 'pnpm run serve:gblaster',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     cwd: workspaceRoot,

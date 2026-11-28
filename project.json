@@ -1,8 +1,8 @@
 {
   "name": "gblaster",
-  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "$schema": "./node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "sourceRoot": "apps/gblaster/src",
+  "sourceRoot": "src",
   "prefix": "",
   "tags": ["app", "angular"],
   "generators": {
@@ -11,6 +11,11 @@
     }
   },
   "targets": {
+    "lint": {
+      "options": {
+        "command": "eslint src e2e"
+      }
+    },
     "build": {
       "executor": "@angular/build:application",
       "outputs": ["{options.outputPath.base}"],
@@ -18,25 +23,25 @@
       "options": {
         "allowedCommonJsDependencies": ["debug", "ieee754", "spark-md5", "jsontoxml"],
         "outputPath": {
-          "base": "dist/apps/gblaster",
+          "base": "dist/gblaster",
           "browser": ""
         },
-        "index": "apps/gblaster/src/index.html",
+        "index": "src/index.html",
         "polyfills": [],
-        "tsConfig": "apps/gblaster/tsconfig.app.json",
+        "tsConfig": "tsconfig.app.json",
         "inlineStyleLanguage": "scss",
-        "assets": ["apps/gblaster/src/assets", "apps/gblaster/src/manifest.webmanifest"],
-        "styles": ["apps/gblaster/src/styles/theme.scss", "apps/gblaster/src/styles/styles.scss"],
+        "assets": ["src/assets", "src/manifest.webmanifest"],
+        "styles": ["src/styles/theme.scss", "src/styles/styles.scss"],
         "scripts": [],
-        "webWorkerTsConfig": "apps/gblaster/tsconfig.worker.json",
-        "browser": "apps/gblaster/src/main.ts"
+        "webWorkerTsConfig": "tsconfig.worker.json",
+        "browser": "src/main.ts"
       },
       "configurations": {
         "production": {
           "fileReplacements": [
             {
-              "replace": "apps/gblaster/src/environments/environment.ts",
-              "with": "apps/gblaster/src/environments/environment.prod.ts"
+              "replace": "src/environments/environment.ts",
+              "with": "src/environments/environment.prod.ts"
             }
           ],
           "outputHashing": "all",
@@ -52,7 +57,7 @@
               "maximumError": "10kb"
             }
           ],
-          "serviceWorker": "apps/gblaster/ngsw-config.json"
+          "serviceWorker": "ngsw-config.json"
         },
         "development": {
           "optimization": false,
@@ -83,7 +88,7 @@
       "options": {
         "buildTarget": "gblaster:build",
         "port": 4200,
-        "staticFilePath": "dist/apps/gblaster",
+        "staticFilePath": "dist/gblaster",
         "spa": true
       },
       "readyWhen": {
@@ -94,7 +99,7 @@
     "test": {
       "executor": "@angular/build:unit-test",
       "options": {
-        "tsConfig": "apps/gblaster/tsconfig.spec.json",
+        "tsConfig": "tsconfig.spec.json",
         "buildTarget": "gblaster:build"
       }
     },
@@ -102,7 +107,7 @@
       "executor": "nx-stylelint:lint",
       "outputs": ["{options.outputFile}"],
       "options": {
-        "lintFilePatterns": ["apps/gblaster/**/*.css", "apps/gblaster/**/*.scss"],
+        "lintFilePatterns": ["src/**/*.css", "src/**/*.scss"],
         "fix": true
       }
     },
@@ -110,7 +115,7 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "pnpm exec eslint-interactive .",
-        "cwd": "apps/gblaster"
+        "cwd": "."
       }
     }
   }

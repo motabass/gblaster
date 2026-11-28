@@ -56,7 +56,7 @@ jobs:
         if: failure()
         with:
           name: playwright-report
-          path: apps/gblaster/playwright-report
+          path: dist/.playwright/playwright-report
           retention-days: 7
 
       - name: Test lint summary
