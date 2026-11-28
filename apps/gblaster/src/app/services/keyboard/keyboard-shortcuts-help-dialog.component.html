@@ -10,29 +10,29 @@
 </div>
 
 <mat-dialog-content>
-  @for (hotkey of keyboardShortcutList; track hotkey[0]) {
+  @for (shortcut of keyboardShortcutList; track shortcut[0]) {
     <div
       matListItemLine
       class="flex row align-center"
     >
       <div class="keyboard-key">
         {{
-          hotkey[0]
+          shortcut[0]
             .toString()
-            .substr(0, hotkey[0].length - 2)
+            .substr(0, shortcut[0].length - 2)
             .toUpperCase()
         }}
       </div>
       <div class="key-plus-sign">+</div>
       <div class="keyboard-key key-separator">
         {{
-          hotkey[0]
+          shortcut[0]
             .toString()
-            .substr(hotkey[0].length - 1, 1)
+            .substr(shortcut[0].length - 1, 1)
             .toUpperCase()
         }}
       </div>
-      <p class="key-description">{{ hotkey[1].description }}</p>
+      <p class="key-description">{{ shortcut[1].description }}</p>
     </div>
   } @empty {
     <p>Es sind keine Tastenkürzel definiert.</p>

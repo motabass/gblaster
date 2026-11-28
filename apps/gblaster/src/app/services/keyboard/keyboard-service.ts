@@ -2,7 +2,10 @@ import { DOCUMENT, inject, Service } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { EventManager } from '@angular/platform-browser';
 import { Observable, Subscription } from 'rxjs';
-import { KeyboardShortcutsHelpDialogComponent } from './keyboard-shortcuts-help-dialog.component';
+import {
+  type KeyboardShortcutData,
+  KeyboardShortcutsHelpDialogComponent
+} from './keyboard-shortcuts-help-dialog.component';
 
 export interface KeyboardShortcut {
   element: HTMLElement;
@@ -51,8 +54,8 @@ export class KeyboardService {
   }
 
   /**
-  Registers a hotkey and returns its normalized key string when successful.
-  @param keyboardShortcutOptions Hotkey configuration, including its key combination and callback.
+  Registers a keyboard shortcut and returns its normalized key string when successful.
+  @param keyboardShortcutOptions Keyboard shortcut configuration, including its key combination and callback.
   */
   register(keyboardShortcutOptions: Partial<KeyboardShortcut>): string | undefined {
     if (!keyboardShortcutOptions.keys) {
@@ -142,11 +145,14 @@ export class KeyboardService {
       this.#dialogRef?.close();
     } else {
       this.#helpOpen = true;
-      const dialogReference = this.#dialog.open(KeyboardShortcutsHelpDialogComponent, {
-        width: '360px',
-        hasBackdrop: false,
-        data: { registeredHotkeys: this.#keyboardShortcuts }
-      });
+      const dialogReference = this.#dialog.open<KeyboardShortcutsHelpDialogComponent, KeyboardShortcutData>(
+        KeyboardShortcutsHelpDialogComponent,
+        {
+          width: '360px',
+          hasBackdrop: false,
+          data: { registeredKeyboardShortcuts: this.#keyboardShortcuts }
+        }
+      );
       dialogReference.afterClosed().subscribe(() => {
         this.#helpOpen = false;
       });

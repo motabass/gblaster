@@ -1,10 +1,12 @@
 import { DestroyRef, inject, Service } from '@angular/core';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { SwUpdate } from '@angular/service-worker';
-import type { PromptDialogData } from '@motabass/ui-components/dialogs';
-import { PromptDialogComponent } from '@motabass/ui-components/dialogs';
 import { firstValueFrom } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  PromptDialogComponent,
+  type PromptDialogData
+} from '../shared-components/prompt-dialog/prompt-dialog.component';
 
 /**
 Checks for service-worker updates and prompts the user before activating them.

@@ -1,6 +1,6 @@
 import type { PipeTransform } from '@angular/core';
 import { Pipe } from '@angular/core';
-import { formatSecondsAsClock } from '@motabass/helpers';
+import { formatSecondsAsClock } from './time.helper';
 
 @Pipe({
   name: 'time',

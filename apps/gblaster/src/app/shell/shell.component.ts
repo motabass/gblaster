@@ -12,7 +12,6 @@ import { MatListItem, MatListItemIcon, MatNavList } from '@angular/material/list
 import { MatIcon } from '@angular/material/icon';
 import { MatToolbar } from '@angular/material/toolbar';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FileDropOverlayComponent } from '@motabass/ui-components/file-drop-overlay';
 import { PlayerService } from '../player/player.service';
 import type { FileData } from '../services/file-loader-service/file-loader.helpers';
 import { ALLOWED_MIMETYPES } from '../services/file-loader-service/file-loader.helpers';
@@ -20,6 +19,7 @@ import { PlayerToolbarComponent } from '../player/player-toolbar/player-toolbar.
 import { MatProgressBar } from '@angular/material/progress-bar';
 import { MetadataService } from '../services/metadata-service/metadata.service';
 import { ProgressService } from '../services/metadata-service/progress.service';
+import { FileDropOverlayComponent } from '../shared-components/file-drop-overlay/file-drop-overlay.component';
 
 /**
 Provides the application shell, navigation, loading state, and file-drop handling.

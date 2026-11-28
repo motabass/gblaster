@@ -3,16 +3,16 @@ import { Component, computed, inject } from '@angular/core';
 import { MatMenu, MatMenuTrigger } from '@angular/material/menu';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';
 import { MatToolbar } from '@angular/material/toolbar';
-import { TimePipe } from '../../shared-components/time.pipe';
+import { TimePipe } from '../../shared-components/time/time.pipe';
 import { MatIcon } from '@angular/material/icon';
 import { MatTooltip } from '@angular/material/tooltip';
 import { MatIconButton } from '@angular/material/button';
 import { PlayerService } from '../player.service';
 import { AudioService } from '../../services/audio/audio.service';
-import { formatSecondsAsClock } from '@motabass/helpers';
 import { gamepadAxes, gamepadButtons, GamepadService } from '../../services/gamepad.service';
 import { KeyboardService } from '../../services/keyboard/keyboard-service';
 import { ProgressService } from '../../services/metadata-service/progress.service';
+import { formatSecondsAsClock } from '../../shared-components/time/time.helper';
 
 /**
 Provides playback controls and connects keyboard and gamepad shortcuts.
@@ -35,7 +35,7 @@ Provides playback controls and connects keyboard and gamepad shortcuts.
 })
 export class PlayerToolbarComponent implements OnInit, OnDestroy {
   readonly #gamepadService = inject(GamepadService, { optional: true });
-  readonly #hotkeysService = inject(KeyboardService, { optional: true });
+  readonly #keyboardService = inject(KeyboardService, { optional: true });
   protected readonly playerService = inject(PlayerService);
   protected readonly audioService = inject(AudioService);
   protected readonly progressService = inject(ProgressService);
@@ -46,10 +46,10 @@ export class PlayerToolbarComponent implements OnInit, OnDestroy {
   Registers keyboard shortcuts and gamepad actions when available.
   */
   ngOnInit() {
-    if (this.#hotkeysService) {
-      this.#hotkeysService.initialize();
+    if (this.#keyboardService) {
+      this.#keyboardService.initialize();
 
-      this.#hotkeysService.register({
+      this.#keyboardService.register({
         keys: 'shift+p',
         description: 'Play/Pause',
         callback: () => this.playerService.playPause()

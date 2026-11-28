@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { BitratePipe } from '../../player/cover-display/bitrate.pipe';
-import { TimePipe } from '../../shared-components/time.pipe';
+import { TimePipe } from '../../shared-components/time/time.pipe';
 import type { TrackMetadata } from '../../services/metadata-service/metadata.service';
 
 /**

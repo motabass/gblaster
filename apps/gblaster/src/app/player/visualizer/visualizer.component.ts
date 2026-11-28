@@ -4,12 +4,12 @@ import { LocalStorageService } from 'ngx-webstorage';
 import { VisualsService } from '../../shared-components/visuals/visuals.service';
 import { gamepadButtons, GamepadService } from '../../services/gamepad.service';
 import { AudioService } from '../../services/audio/audio.service';
-import { SlidePanelComponent } from '@motabass/ui-components/slide-panel';
 import { VisualsDirective } from '../../shared-components/visuals/visuals.directive';
 import { PlayerService } from '../player.service';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';
 import { MatIcon } from '@angular/material/icon';
+import { SlidePanelComponent } from '../../shared-components/slide-panel/slide-panel.component';
 
 export type FftSize = 32 | 64 | 128 | 256 | 512 | 1024 | 2048 | 4096 | 8192 | 16_384 | 32_768;
 

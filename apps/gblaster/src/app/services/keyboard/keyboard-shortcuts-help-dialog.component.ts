@@ -5,7 +5,7 @@ import { MatIcon } from '@angular/material/icon';
 import { MatIconButton } from '@angular/material/button';
 
 export interface KeyboardShortcutData {
-  registeredKeyboardShortcut: Map<string, KeyboardShortcutInfo>;
+  registeredKeyboardShortcuts: Map<string, KeyboardShortcutInfo>;
 }
 
 /**
@@ -24,7 +24,7 @@ export class KeyboardShortcutsHelpDialogComponent {
   Returns the registered keyboard shortcuts as an iterable list for the template.
   */
   protected get keyboardShortcutList() {
-    return [...this.data.registeredKeyboardShortcut];
+    return [...this.data.registeredKeyboardShortcuts];
   }
 
   /**
