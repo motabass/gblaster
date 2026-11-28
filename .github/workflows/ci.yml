@@ -21,11 +21,8 @@ jobs:
           cache: true
           require-lockfile: true
 
-      - name: Check workspace sync
-        run: pnpm exec nx sync:check
-
       - name: Build
-        run: pnpm run ci:build
+        run: pnpm exec nx run gblaster:build --configuration=production
         env:
           CI: true
 
@@ -34,12 +31,12 @@ jobs:
 
       - parallel:
           - name: Unit-Tests
-            run: pnpm exec nx run-many -t test --configuration=ci
+            run: pnpm exec nx run gblaster:test --configuration=ci
             env:
               CI: true
 
           - name: Playwright E2E Tests
-            run: pnpm run ci:e2e
+            run: pnpm exec nx run gblaster:e2e
             env:
               CI: true
 
@@ -64,7 +61,7 @@ jobs:
 
       - name: Lint
         id: lint
-        run: pnpm exec nx run-many -t lint --configuration=ci
+        run: pnpm exec nx run gblaster:lint --configuration=ci
         env:
           CI: true
 

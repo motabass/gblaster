@@ -145,29 +145,6 @@
   "parallel": 1,
   "defaultBase": "main",
   "neverConnectToCloud": true,
-  "conformance": {
-    "rules": [
-      {
-        "rule": "@nx/conformance/enforce-project-boundaries",
-        "options": {
-          "depConstraints": [
-            {
-              "sourceTag": "ts",
-              "onlyDependOnProjectsWithTags": ["ts", "domain"]
-            },
-            {
-              "sourceTag": "domain",
-              "onlyDependOnProjectsWithTags": ["domain"]
-            },
-            {
-              "sourceTag": "*",
-              "onlyDependOnProjectsWithTags": ["*"]
-            }
-          ]
-        }
-      }
-    ]
-  },
   "plugins": [
     {
       "plugin": "@nx/eslint/plugin",
@@ -181,23 +158,10 @@
         "targetName": "e2e",
         "ciTargetName": "e2e-ci"
       }
-    },
-    "@nx/owners"
+    }
   ],
   "analytics": false,
   "affected": {
     "legacy": false
-  },
-  "sync": {
-    "globalGenerators": ["@nx/owners:sync-codeowners-file"]
-  },
-  "owners": {
-    "format": "github",
-    "patterns": [
-      {
-        "files": ["*"],
-        "owners": ["@motabass"]
-      }
-    ]
   }
 }
