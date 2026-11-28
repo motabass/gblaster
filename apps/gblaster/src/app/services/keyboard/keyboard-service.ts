@@ -9,10 +9,12 @@ import {
 
 export interface KeyboardShortcut {
   element: HTMLElement;
-  keys: string;
+  keys: KeyboardShortcutKeys;
   description: string;
   callback: () => unknown;
 }
+
+export type KeyboardShortcutKeys = `${string}+${string}`;
 
 export interface KeyboardShortcutInfo {
   description: string;
@@ -111,7 +113,7 @@ export class KeyboardService {
   Removes a previously registered keyboard shortcut by its key combination.
   @param keys Key combination used when the keyboard shortcut was registered.
   */
-  unregister(keys: string) {
+  unregister(keys: KeyboardShortcutKeys) {
     const realKeys = keys.replaceAll('+', '.');
     const hk = this.#keyboardShortcuts.get(realKeys);
 

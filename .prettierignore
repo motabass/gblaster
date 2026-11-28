@@ -3,15 +3,13 @@
 /dist
 /reports
 /coverage
-/documentation
 /docs
 
 package.json
-package-lock.json
 pnpm-lock.yaml
 
-/.nx/cache
 .angular
 
+/.nx/cache
 /.nx/workspace-data
 .nx/self-healing
