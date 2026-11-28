@@ -65,7 +65,6 @@
     "ci:e2e": "nx run gblaster:e2e",
     "ci:deploy": "nx deploy gblaster",
     "lint:interactive": "nx run-many --target lint-interactive --all",
-    "dep-graph:html": "nx graph --file docs/dep-graph.html",
     "optimize:icons": "ts-node --project tools/tsconfig.tools.json tools/optimize-icons.ts",
     "build:stats:gblaster": "pnpm run build:prod -- --stats-json --named-chunks",
     "analyze:treemap:gblaster": "esbuild-visualizer --template treemap --metadata ./dist/apps/gblaster/stats.json --filename docs/analyzer-report-treemap.html",

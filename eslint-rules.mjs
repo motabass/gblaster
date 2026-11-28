@@ -1,59 +1,4 @@
-export const ANGULAR_ESLINT_TS_RULES = {
-  '@angular-eslint/use-component-view-encapsulation': 'error',
-  '@angular-eslint/use-injectable-provided-in': 'error',
-  '@angular-eslint/no-attribute-decorator': 'error',
-  '@angular-eslint/require-lifecycle-on-prototype': 'error',
-  '@angular-eslint/sort-lifecycle-methods': 'warn',
-  '@angular-eslint/contextual-decorator': 'error',
-  '@angular-eslint/no-duplicates-in-metadata-arrays': 'error',
-  '@angular-eslint/no-inputs-metadata-property': 'error',
-  '@angular-eslint/no-lifecycle-call': 'error',
-  '@angular-eslint/no-output-native': 'error',
-  '@angular-eslint/no-output-on-prefix': 'error',
-  '@angular-eslint/no-outputs-metadata-property': 'error',
-  '@angular-eslint/no-pipe-impure': 'warn',
-  '@angular-eslint/no-queries-metadata-property': 'error',
-  '@angular-eslint/prefer-output-readonly': 'error',
-  '@angular-eslint/relative-url-prefix': 'error',
-  '@angular-eslint/use-lifecycle-interface': 'error',
-  '@angular-eslint/use-pipe-transform-interface': 'error',
-  '@angular-eslint/prefer-signals': 'error',
-  '@angular-eslint/no-uncalled-signals': 'error',
-  '@angular-eslint/sort-keys-in-type-decorator': 'error',
-  '@angular-eslint/prefer-host-metadata-property': 'error',
-  '@angular-eslint/no-implicit-take-until-destroyed': 'error'
-};
-
-export const ANGULAR_ESLINT_TEMPLATE_RULES = {
-  '@angular-eslint/template/prefer-control-flow': 'error',
-  '@angular-eslint/template/use-track-by-function': 'error',
-  '@angular-eslint/template/prefer-static-string-properties': 'error',
-  '@angular-eslint/template/no-duplicate-attributes': 'error',
-  '@angular-eslint/template/no-any': 'error',
-  '@angular-eslint/template/no-positive-tabindex': 'error',
-  '@angular-eslint/template/attributes-order': 'error',
-  '@angular-eslint/template/alt-text': 'warn',
-  '@angular-eslint/template/no-interpolation-in-attributes': 'error',
-  '@angular-eslint/template/click-events-have-key-events': 'error',
-  '@angular-eslint/template/no-nested-tags': 'error',
-  '@angular-eslint/template/prefer-self-closing-tags': 'error',
-  '@angular-eslint/template/prefer-at-empty': 'error',
-  '@angular-eslint/template/prefer-template-literal': 'error',
-  '@angular-eslint/template/prefer-contextual-for-variables': 'error',
-  'unicorn/no-empty-file': 'off',
-  '@angular-eslint/template/banana-in-box': 'error',
-  '@angular-eslint/template/no-inline-styles': 'warn',
-  '@angular-eslint/template/conditional-complexity': ['warn', { maxComplexity: 15 }],
-  '@angular-eslint/template/cyclomatic-complexity': ['warn', { maxComplexity: 15 }],
-  '@angular-eslint/template/eqeqeq': 'error',
-  '@angular-eslint/template/no-negated-async': 'error',
-  'unicorn/prefer-string-raw': 'off',
-  '@angular-eslint/template/prefer-class-binding': 'error',
-  'unicorn/no-useless-template-literals': 'off',
-  'unicorn/no-incorrect-template-string-interpolation': 'off'
-};
-
-const DEFAULT_UNICORN_RULE_OVERRIDES = {
+export const DEFAULT_UNICORN_RULE_OVERRIDES = {
   'unicorn/prefer-string-raw': 'off',
   'unicorn/consistent-function-scoping': 'off',
   'unicorn/prevent-abbreviations': 'off',
@@ -72,7 +17,7 @@ const DEFAULT_UNICORN_RULE_OVERRIDES = {
   'unicorn/no-non-function-verb-prefix': 'off'
 };
 
-const DEFAULT_SONARJS_RULE_OVERRIDES = {
+export const DEFAULT_SONARJS_RULE_OVERRIDES = {
   'sonarjs/todo-tag': 'off',
   'sonarjs/deprecation': 'warn',
   'sonarjs/cognitive-complexity': 'warn',
@@ -80,16 +25,6 @@ const DEFAULT_SONARJS_RULE_OVERRIDES = {
   'sonarjs/prefer-regexp-exec': 'warn',
   'sonarjs/no-selector-parameter': 'off',
   'sonarjs/no-inverted-boolean-check': 'off'
-};
-
-export const DEFAULT_HTML_RULE_OVERRIDES = {
-  ...DEFAULT_SONARJS_RULE_OVERRIDES,
-  ...DEFAULT_UNICORN_RULE_OVERRIDES,
-  'sonarjs/no-unenclosed-multiline-block': 'off',
-  'sonarjs/no-same-line-conditional': 'off',
-  'sonarjs/no-element-overwrite': 'off',
-  'sonarjs/code-eval': 'off',
-  'unicorn/single-line-block-comment-style': 'off'
 };
 
 export const DEFAULT_JS_RULE_OVERRIDES = {
@@ -132,55 +67,4 @@ export const DEFAULT_JS_RULE_OVERRIDES = {
   'object-shorthand': 'off',
   ...DEFAULT_UNICORN_RULE_OVERRIDES,
   ...DEFAULT_SONARJS_RULE_OVERRIDES
-};
-
-export const DEFAULT_TS_RULE_OVERRIDES = {
-  '@typescript-eslint/array-type': ['error', { default: 'array' }],
-  '@typescript-eslint/await-thenable': 'error',
-  '@typescript-eslint/consistent-type-assertions': 'off',
-  '@typescript-eslint/consistent-type-definitions': 'error',
-  '@typescript-eslint/dot-notation': 'warn',
-  '@typescript-eslint/explicit-member-accessibility': ['off', { accessibility: 'explicit' }],
-  '@typescript-eslint/member-ordering': 'off',
-  '@typescript-eslint/naming-convention': [
-    'error',
-    {
-      selector: 'variable',
-      format: ['camelCase', 'UPPER_CASE']
-    }
-  ],
-  '@typescript-eslint/no-for-in-array': 'error',
-  '@typescript-eslint/no-inferrable-types': ['warn', { ignoreParameters: true }],
-  '@typescript-eslint/no-unsafe-call': 'off',
-  '@typescript-eslint/no-unsafe-return': 'off',
-  '@typescript-eslint/no-unsafe-member-access': 'off',
-  '@typescript-eslint/unbound-method': 'off',
-  '@typescript-eslint/no-unsafe-assignment': 'off',
-  '@typescript-eslint/no-shadow': ['error', { hoist: 'all' }],
-  '@typescript-eslint/no-unnecessary-type-assertion': 'error',
-  '@typescript-eslint/no-use-before-define': 'off',
-  '@typescript-eslint/no-var-requires': 'off',
-  '@typescript-eslint/prefer-for-of': 'error',
-  '@typescript-eslint/prefer-function-type': 'error',
-  '@typescript-eslint/restrict-template-expressions': 'off',
-  '@typescript-eslint/require-array-sort-compare': ['error', { ignoreStringArrays: true }],
-  '@typescript-eslint/unified-signatures': 'error',
-  '@typescript-eslint/no-explicit-any': 'warn',
-  '@typescript-eslint/no-array-delete': 'error',
-  '@typescript-eslint/no-base-to-string': 'error',
-  '@typescript-eslint/no-duplicate-type-constituents': 'error',
-  '@typescript-eslint/no-floating-promises': 'error',
-  'no-implied-eval': 'off',
-  '@typescript-eslint/no-implied-eval': 'error',
-  '@typescript-eslint/no-misused-promises': 'error',
-  '@typescript-eslint/no-redundant-type-constituents': 'error',
-  '@typescript-eslint/no-unsafe-enum-comparison': 'error',
-  '@typescript-eslint/no-unsafe-unary-minus': 'error',
-  'no-throw-literal': 'off',
-  '@typescript-eslint/only-throw-error': 'error',
-  'prefer-promise-reject-errors': 'off',
-  '@typescript-eslint/prefer-promise-reject-errors': 'error',
-  'require-await': 'off',
-  '@typescript-eslint/require-await': 'error',
-  '@typescript-eslint/restrict-plus-operands': 'error'
 };

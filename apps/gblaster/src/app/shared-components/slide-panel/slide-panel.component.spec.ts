@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/dot-notation */
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
+import { MatIconRegistry } from '@angular/material/icon';
+import { DomSanitizer } from '@angular/platform-browser';
 import { SlidePanelComponent } from './slide-panel.component';
 
 @Component({
@@ -126,11 +128,16 @@ describe('SlidePanelComponent', () => {
 
   describe('toggle button', () => {
     it('should toggle panel state when button is clicked', () => {
+      TestBed.inject(MatIconRegistry).addSvgIconLiteral(
+        'test-icon',
+        TestBed.inject(DomSanitizer).bypassSecurityTrustHtml('<svg xmlns="http://www.w3.org/2000/svg"></svg>')
+      );
       fixture.componentRef.setInput('toggleIcon', 'test-icon');
       fixture.detectChanges();
 
       const toggleButton = fixture.nativeElement.querySelector('.slide-panel-toggle');
       expect(toggleButton).toBeTruthy();
+      expect(toggleButton.querySelector('mat-icon svg')).toBeTruthy();
 
       expect(component['openedState']()).toBe(false);
 
