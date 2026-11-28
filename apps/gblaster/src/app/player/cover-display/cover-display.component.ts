@@ -1,8 +1,8 @@
 import { BitratePipe } from './bitrate.pipe';
 import { Component, computed, inject, input } from '@angular/core';
-import { ThemeService } from '../../theme/theme.service';
-import { TimePipe } from '../time.pipe';
-import type { TrackMetadata } from '../metadata-service/metadata.service';
+import { ThemeService } from '../../services/theme/theme.service';
+import { TimePipe } from '../../shared-components/time.pipe';
+import type { TrackMetadata } from '../../services/metadata-service/metadata.service';
 
 /**
 Displays track artwork, metadata, and a theme-aware cover background.

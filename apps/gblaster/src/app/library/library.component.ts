@@ -1,6 +1,6 @@
 import type { OnInit } from '@angular/core';
 import { Component, computed, inject, signal } from '@angular/core';
-import type { IndexedDbTrackMetadata, RemoteCoverArtUrls, Track } from '../metadata-service/metadata.service';
+import type { IndexedDbTrackMetadata, RemoteCoverArtUrls, Track } from '../services/metadata-service/metadata.service';
 import {
   MatList,
   MatListItem,
@@ -10,7 +10,7 @@ import {
   MatListItemTitle
 } from '@angular/material/list';
 import { MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
-import { PlayerService } from '../player.service';
+import { PlayerService } from '../player/player.service';
 import { MatIcon } from '@angular/material/icon';
 import { MatIconButton } from '@angular/material/button';
 import { CdkFixedSizeVirtualScroll, CdkVirtualForOf, CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
@@ -19,7 +19,7 @@ import { MatProgressSpinner } from '@angular/material/progress-spinner';
 import { LibraryService } from './library.service';
 import { debounce, form, FormField } from '@angular/forms/signals';
 import Fuse from 'fuse.js';
-import { LibraryTrackDetailsComponent } from '../track-details/library-track-details.component';
+import { LibraryTrackDetailsComponent } from './track-details/library-track-details.component';
 
 const collator = new Intl.Collator();
 

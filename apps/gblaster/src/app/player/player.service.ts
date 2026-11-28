@@ -1,17 +1,17 @@
 import { computed, DestroyRef, effect, inject, Service, signal } from '@angular/core';
 import { LocalStorageService } from 'ngx-webstorage';
-import { FileLoaderService } from './file-loader-service/file-loader.service';
-import type { Track } from './metadata-service/metadata.service';
-import { MetadataService } from './metadata-service/metadata.service';
-import type { FileData } from './file-loader-service/file-loader.helpers';
-import { ALLOWED_MIMETYPES } from './file-loader-service/file-loader.helpers';
-import { ThemeService } from '../theme/theme.service';
+import { FileLoaderService } from '../services/file-loader-service/file-loader.service';
+import type { Track } from '../services/metadata-service/metadata.service';
+import { MetadataService } from '../services/metadata-service/metadata.service';
+import type { FileData } from '../services/file-loader-service/file-loader.helpers';
+import { ALLOWED_MIMETYPES } from '../services/file-loader-service/file-loader.helpers';
+import { ThemeService } from '../services/theme/theme.service';
 import { WakelockService } from '../services/wakelock.service';
-import { MediaSessionService } from '../services/media-session/media-session.service';
-import { AudioService } from './audio.service';
+import { MediaSessionService } from '../services/media-session.service';
+import { AudioService } from '../services/audio/audio.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { getRandomInt } from './player-helper';
-import { extractColorsWithNodeVibrant } from './metadata-service/metadata-helper';
+import { extractColorsWithNodeVibrant } from '../services/metadata-service/metadata-helper';
 
 export type RepeatMode = 'off' | 'all' | 'one';
 

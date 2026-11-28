@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { NgxIndexedDBService } from 'ngx-indexed-db';
 import { of, Subject, throwError } from 'rxjs';
-import type { IndexedDbTrackMetadata } from '../metadata-service/metadata.service';
-import { MetadataService } from '../metadata-service/metadata.service';
+import type { IndexedDbTrackMetadata } from '../services/metadata-service/metadata.service';
+import { MetadataService } from '../services/metadata-service/metadata.service';
 import { LibraryService } from './library.service';
 
 function createTrack(hash: string, artist?: string, album?: string): IndexedDbTrackMetadata {

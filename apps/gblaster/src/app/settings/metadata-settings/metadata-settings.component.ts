@@ -1,9 +1,9 @@
 import { Component, inject } from '@angular/core';
 import { MatSlideToggle, MatSlideToggleChange } from '@angular/material/slide-toggle';
-import { MetadataService } from '../../player/metadata-service/metadata.service';
+import { MetadataService } from '../../services/metadata-service/metadata.service';
 import { MatButton } from '@angular/material/button';
 import { MatCard, MatCardContent, MatCardHeader, MatCardTitle } from '@angular/material/card';
-import { LibraryService } from '../../player/library/library.service';
+import { LibraryService } from '../../library/library.service';
 
 /**
 Displays controls for metadata lookup and embedded-cover preferences.

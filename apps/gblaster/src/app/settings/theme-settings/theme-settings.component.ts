@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { MatCheckbox, MatCheckboxChange } from '@angular/material/checkbox';
-import { ThemeService } from '../../theme/theme.service';
+import { ThemeService } from '../../services/theme/theme.service';
 import { MatCard, MatCardContent, MatCardHeader, MatCardTitle } from '@angular/material/card';
 
 /**

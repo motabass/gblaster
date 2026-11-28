@@ -1,8 +1,8 @@
 import { Component, effect, ElementRef, inject, viewChild } from '@angular/core';
-import { AudioService } from '../audio.service';
+import { AudioService } from '../services/audio/audio.service';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';
-import { FREQUENCY_BANDS } from '../audio-helper';
-import { ThemeService } from '../../theme/theme.service';
+import { FREQUENCY_BANDS } from '../services/audio/audio-helper';
+import { ThemeService } from '../services/theme/theme.service';
 
 /**
 Displays equalizer controls and draws the current frequency response.

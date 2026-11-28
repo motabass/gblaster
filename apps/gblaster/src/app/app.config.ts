@@ -9,14 +9,14 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { loaderInterceptor } from './services/loader/loader.interceptor';
 import { MAT_TOOLTIP_DEFAULT_OPTIONS } from '@angular/material/tooltip';
 import { routes } from './app.routes';
-import { gamepadServiceFactory } from './services/gamepad/gamepad.service.factory';
-import { GamepadService } from './services/gamepad/gamepad.service';
-import { HotkeysService } from './services/hotkeys/hotkeys.service';
-import { hotkeysServiceFactory } from './services/hotkeys/hotkeys.service.factory';
+import { gamepadServiceFactory } from './services/gamepad.service.factory';
+import { GamepadService } from './services/gamepad.service';
+import { KeyboardService } from './services/keyboard/keyboard-service';
+import { keyboardServiceFactory } from './services/keyboard/keyboard-service.factory';
 import { WakelockService } from './services/wakelock.service';
 import { wakelockServiceFactory } from './services/wakelock.service.factory';
-import { mediaSessionServiceFactory } from './services/media-session/media-session.service.factory';
-import { MediaSessionService } from './services/media-session/media-session.service';
+import { mediaSessionServiceFactory } from './services/media-session.service.factory';
+import { MediaSessionService } from './services/media-session.service';
 import { databaseConfig } from './indexed-db-config';
 import { LocationStrategy, NoTrailingSlashPathLocationStrategy } from '@angular/common';
 
@@ -41,7 +41,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withViewTransitions(), withExperimentalPlatformNavigation()),
     { provide: LocationStrategy, useClass: NoTrailingSlashPathLocationStrategy },
     { provide: GamepadService, useFactory: gamepadServiceFactory },
-    { provide: HotkeysService, useFactory: hotkeysServiceFactory },
+    { provide: KeyboardService, useFactory: keyboardServiceFactory },
     { provide: WakelockService, useFactory: wakelockServiceFactory },
     { provide: MediaSessionService, useFactory: mediaSessionServiceFactory },
     {

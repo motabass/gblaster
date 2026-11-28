@@ -1,5 +1,5 @@
 import { effect, inject, Service } from '@angular/core';
-import { AudioService } from '../../player/audio.service';
+import { AudioService } from './audio/audio.service';
 
 /**
 Synchronizes audio playback and metadata with the browser Media Session API.

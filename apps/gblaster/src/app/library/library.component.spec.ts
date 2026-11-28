@@ -3,9 +3,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import type { Album } from './library.component';
 import LibraryComponent from './library.component';
-import { PlayerService } from '../player.service';
+import { PlayerService } from '../player/player.service';
 import { LibraryService } from './library.service';
-import type { IndexedDbTrackMetadata } from '../metadata-service/metadata.service';
+import type { IndexedDbTrackMetadata } from '../services/metadata-service/metadata.service';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 
 // Mock IndexedDbTrackMetadata factory

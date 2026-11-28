@@ -5,11 +5,11 @@ export const routes: Route[] = [
   { path: 'player', loadComponent: () => import('./player/player.component') },
   {
     path: 'player/eq',
-    loadComponent: () => import('./player/equalizer/equalizer.component')
+    loadComponent: () => import('./equalizer/equalizer.component')
   },
   {
     path: 'player/library',
-    loadComponent: () => import('./player/library/library.component')
+    loadComponent: () => import('./library/library.component')
   },
   {
     path: 'settings',

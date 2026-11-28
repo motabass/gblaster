@@ -1,9 +1,9 @@
 import type { OnDestroy } from '@angular/core';
 import { Directive, effect, ElementRef, inject, input } from '@angular/core';
-import type { FrequencyBarsConfig, OsciloscopeConfig } from '../visualizer.component';
+import type { FrequencyBarsConfig, OsciloscopeConfig } from '../../player/visualizer/visualizer.component';
 import type { VisualizerMode } from './visuals.service';
 import type { VisualizerOptions, VisualsWorkerResponse } from './visuals.worker';
-import { AudioService } from '../../audio.service';
+import { AudioService } from '../../services/audio/audio.service';
 
 const FALLBACK_PRIMARY_COLOR = '#424242';
 const FALLBACK_ACCENT_COLOR = '#bcbcbc';

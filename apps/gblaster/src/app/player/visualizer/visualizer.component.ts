@@ -1,11 +1,11 @@
 import type { OnDestroy, OnInit } from '@angular/core';
 import { Component, computed, inject, signal } from '@angular/core';
 import { LocalStorageService } from 'ngx-webstorage';
-import { VisualsService } from './visuals/visuals.service';
-import { gamepadButtons, GamepadService } from '../../services/gamepad/gamepad.service';
-import { AudioService } from '../audio.service';
+import { VisualsService } from '../../shared-components/visuals/visuals.service';
+import { gamepadButtons, GamepadService } from '../../services/gamepad.service';
+import { AudioService } from '../../services/audio/audio.service';
 import { SlidePanelComponent } from '@motabass/ui-components/slide-panel';
-import { VisualsDirective } from './visuals/visuals.directive';
+import { VisualsDirective } from '../../shared-components/visuals/visuals.directive';
 import { PlayerService } from '../player.service';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';

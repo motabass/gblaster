@@ -11,11 +11,11 @@ import {
 } from '@angular/core';
 import { EMPTY, fromEvent, ignoreElements, map, merge, switchMap, tap } from 'rxjs';
 import { PlayerService } from '../player.service';
-import type { Track } from '../metadata-service/metadata.service';
-import { AudioService } from '../audio.service';
+import type { Track } from '../../services/metadata-service/metadata.service';
+import { AudioService } from '../../services/audio/audio.service';
 import { MatIcon } from '@angular/material/icon';
 import { MatIconButton } from '@angular/material/button';
-import { VisualsDirective } from '../visualizer/visuals/visuals.directive';
+import { VisualsDirective } from '../../shared-components/visuals/visuals.directive';
 
 import {
   MatList,

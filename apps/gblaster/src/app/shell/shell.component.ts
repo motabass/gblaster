@@ -14,12 +14,12 @@ import { MatToolbar } from '@angular/material/toolbar';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FileDropOverlayComponent } from '@motabass/ui-components/file-drop-overlay';
 import { PlayerService } from '../player/player.service';
-import type { FileData } from '../player/file-loader-service/file-loader.helpers';
-import { ALLOWED_MIMETYPES } from '../player/file-loader-service/file-loader.helpers';
+import type { FileData } from '../services/file-loader-service/file-loader.helpers';
+import { ALLOWED_MIMETYPES } from '../services/file-loader-service/file-loader.helpers';
 import { PlayerToolbarComponent } from '../player/player-toolbar/player-toolbar.component';
 import { MatProgressBar } from '@angular/material/progress-bar';
-import { MetadataService } from '../player/metadata-service/metadata.service';
-import { ProgressService } from '../player/metadata-service/progress.service';
+import { MetadataService } from '../services/metadata-service/metadata.service';
+import { ProgressService } from '../services/metadata-service/progress.service';
 
 /**
 Provides the application shell, navigation, loading state, and file-drop handling.

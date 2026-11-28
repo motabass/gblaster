@@ -5,8 +5,8 @@ import { signal } from '@angular/core';
 import { PlaylistComponent } from './playlist.component';
 import type { ColorConfig } from '../player.service';
 import { PlayerService } from '../player.service';
-import { AudioService } from '../audio.service';
-import type { Track } from '../metadata-service/metadata.service';
+import { AudioService } from '../../services/audio/audio.service';
+import type { Track } from '../../services/metadata-service/metadata.service';
 
 // Mock Track factory
 function createMockTrack(overrides: Partial<Track> = {}): Track {

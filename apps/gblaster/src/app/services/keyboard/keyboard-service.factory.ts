@@ -1,12 +1,12 @@
-import { HotkeysService } from './hotkeys.service';
+import { KeyboardService } from './keyboard-service';
 
 /**
-Creates the hotkeys service only when keyboard support is available.
+Creates the keyboard service only when keyboard support is available.
 */
-export function hotkeysServiceFactory(): HotkeysService | null {
+export function keyboardServiceFactory(): KeyboardService | null {
   if (isKeyboardSupported()) {
     console.log('Keyboard support detected');
-    return new HotkeysService();
+    return new KeyboardService();
   }
   console.log('Keyboard support not detected');
   return null;

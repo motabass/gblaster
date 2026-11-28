@@ -1,7 +1,7 @@
 import { inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { IndexedDbTrackMetadata } from '../metadata-service/metadata.service';
-import { MetadataService } from '../metadata-service/metadata.service';
+import type { IndexedDbTrackMetadata } from '../services/metadata-service/metadata.service';
+import { MetadataService } from '../services/metadata-service/metadata.service';
 import { NgxIndexedDBService } from 'ngx-indexed-db';
 
 /**

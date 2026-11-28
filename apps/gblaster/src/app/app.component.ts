@@ -2,8 +2,8 @@ import type { OnInit } from '@angular/core';
 import { Component, inject } from '@angular/core';
 import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
-import { ThemeService } from './theme/theme.service';
-import { UpdateService } from './update.service';
+import { ThemeService } from './services/theme/theme.service';
+import { UpdateService } from './services/update.service';
 import { ShellComponent } from './shell/shell.component';
 import { ICON_NAMES } from './icons';
 
