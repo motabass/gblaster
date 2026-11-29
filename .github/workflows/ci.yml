@@ -27,7 +27,7 @@ jobs:
           CI: true
 
       - name: Install Playwright Browsers
-        run: pnpm exec playwright install --with-deps chromium firefox webkit --only-shell
+        run: pnpm exec playwright install --with-deps chromium --only-shell
 
       - parallel:
           - name: Unit-Tests
