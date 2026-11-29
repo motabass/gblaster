@@ -2,6 +2,11 @@
   <mat-expansion-panel-header>
     <mat-panel-title>Common tags</mat-panel-title>
   </mat-expansion-panel-header>
+  <metadata-search
+    [model]="model()()"
+    [fileName]="fileName()"
+    (selected)="metadataSelected.emit($event)"
+  />
   @for (field of model()().text; track field.key) {
     @if (visibleFields()().has(field.key)) {
       <mat-form-field

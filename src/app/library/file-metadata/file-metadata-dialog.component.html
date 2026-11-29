@@ -23,7 +23,9 @@
       [model]="commonFields"
       [commonForm]="commonForm"
       [visibleFields]="visibleFields"
+      [fileName]="data.track.fileName"
       (fieldAdded)="addCommonField($event)"
+      (metadataSelected)="applyMetadata($event)"
     />
     <metadata-artwork-editor
       [initialPictures]="initialPictures()"

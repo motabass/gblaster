@@ -32,6 +32,10 @@ Playwright runs against Chromium, Firefox, and WebKit. Install the browsers with
 
 Open a track's file metadata dialog and expand **Pictures** to search MusicBrainz and Last.fm using the current artist and album fields. Add downloaded PNG or JPEG artwork or remove individual pictures, then save to write the changes to the original file. An explicit search works even when automatic web metadata is disabled.
 
+### Searching track metadata
+
+In the file metadata dialog, use **Search for metadata** under **Common tags** to find tracks on MusicBrainz and Last.fm. The search uses the current title, prioritizing matching artists ahead of matching albums while retaining other results. If the title is empty, it searches the filename without its extension and recognizes names such as `01 - Artist - Title.mp3`. Select a result to replace its available fields in the editor; other fields and pictures remain unchanged. Review the changes and select **Save** to write them to the file.
+
 Saving requires write permission and a supported audio format. Some image servers may block browser downloads, and some formats restrict the number or types of pictures. Saving MPEG, ADTS and WAV files replaces their ID3 tags with the loaded common metadata; native fields not represented in common metadata may be lost.
 
 ### Dependencies

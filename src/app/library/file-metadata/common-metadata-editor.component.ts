@@ -11,6 +11,8 @@ import { MatOption } from '@angular/material/core';
 import { MatSelect } from '@angular/material/select';
 import type { CommonFieldKey, CommonMetadataFormModel } from './common-metadata-fields';
 import { MetadataChipsComponent } from './metadata-chips.component';
+import { MetadataSearchComponent } from './metadata-search.component';
+import type { ICommonTagsResult } from 'music-metadata';
 
 /**
 Edits the supported common metadata fields.
@@ -30,7 +32,8 @@ Edits the supported common metadata fields.
     MatOption,
     MatPrefix,
     MatSelect,
-    MetadataChipsComponent
+    MetadataChipsComponent,
+    MetadataSearchComponent
   ],
   templateUrl: './common-metadata-editor.component.html',
   styles: `
@@ -55,6 +58,8 @@ export class CommonMetadataEditorComponent {
   readonly commonForm = input.required<FieldTree<CommonMetadataFormModel>>();
   readonly visibleFields = input.required<Signal<ReadonlySet<CommonFieldKey>>>();
   readonly fieldAdded = output<CommonFieldKey>();
+  readonly fileName = input.required<string>();
+  readonly metadataSelected = output<Partial<ICommonTagsResult>>();
 
   protected readonly availableFields = computed(() => {
     const fields = this.model()();

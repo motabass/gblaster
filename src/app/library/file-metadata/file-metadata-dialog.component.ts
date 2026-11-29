@@ -111,6 +111,28 @@ export class FileMetadataDialogComponent implements OnInit {
     if (field) this.visibleFields.update((visible) => new Set(visible).add(field));
   }
 
+  protected applyMetadata(metadata: Partial<ICommonTagsResult>): void {
+    this.#model.update((model) => ({
+      text: model.text.map((field) => {
+        const value = metadata[field.key];
+        return typeof value === 'string' && value !== '' ? { ...field, value } : field;
+      }),
+      number: model.number.map((field) => {
+        const value = metadata[field.key];
+        return typeof value === 'number' && Number.isFinite(value) ? { ...field, value } : field;
+      }),
+      boolean: model.boolean.map((field) => {
+        const value = metadata[field.key];
+        return typeof value === 'boolean' ? { ...field, value } : field;
+      }),
+      arrays: model.arrays.map((field) => {
+        const value = metadata[field.key];
+        return Array.isArray(value) && value.length > 0 ? { ...field, value: [...value] } : field;
+      })
+    }));
+    this.visibleFields.update((visible) => new Set([...visible, ...visibleCommonFields(metadata)]));
+  }
+
   protected readonly artist = (): string => {
     return this.#model().text.find((field) => field.key === 'artist')?.value ?? '';
   };

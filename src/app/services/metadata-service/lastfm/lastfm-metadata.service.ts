@@ -6,6 +6,8 @@ import type { RemoteCoverArtUrls } from '../metadata.service';
 import { ensureHttps } from '../metadata-helper';
 import type { CoverArtSearchResponse, CoverArtSearchResult } from '../cover-art-search';
 import { COVER_ART_SEARCH_LIMIT } from '../cover-art-search';
+import type { TrackMetadataQuery, TrackMetadataResult, TrackMetadataSearchResponse } from '../track-metadata-search';
+import { rankTrackMetadata, TRACK_METADATA_SEARCH_LIMIT } from '../track-metadata-search';
 
 interface LastfmImage {
   '#text': string;
@@ -35,6 +37,18 @@ interface LastfmSearchResponse {
   };
 }
 
+interface LastfmTrack {
+  name: string;
+  artist: string | { name: string };
+  mbid?: string;
+  album?: { title: string; '@attr'?: { position?: string } };
+  toptags?: { tag: { name: string }[] | { name: string } };
+}
+
+interface LastfmTrackSearchResponse {
+  results: { trackmatches: { track: LastfmTrack[] | LastfmTrack } };
+}
+
 /**
 Retrieves remote album artwork through the Last.fm API.
 */
@@ -44,6 +58,105 @@ export class LastfmMetadataService {
 
   readonly #LASTFM_API_KEY = '3a67934408152a2fc3f7216c022ec1df';
   readonly #API_URL = 'https://ws.audioscrobbler.com/2.0/';
+
+  async searchTrackMetadata(query: TrackMetadataQuery): Promise<TrackMetadataSearchResponse> {
+    const general = await this.#searchTracks(query.title);
+    let artistMatches: LastfmTrack[] = [];
+    let searchWarning: string | undefined;
+    if (query.artist) {
+      try {
+        artistMatches = await this.#searchTracks(query.title, query.artist);
+      } catch (error) {
+        console.warn('Could not search Last.fm by artist:', error);
+        searchWarning = `Could not search Last.fm by artist: ${error instanceof Error ? error.message : 'Search failed.'}`;
+      }
+    }
+    const key = (track: LastfmTrack) =>
+      JSON.stringify([
+        track.name.toLocaleLowerCase(),
+        (typeof track.artist === 'string' ? track.artist : track.artist.name).toLocaleLowerCase()
+      ]);
+    const seen = new Set<string>();
+    const unique = (track: LastfmTrack): boolean => {
+      const id = key(track);
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    };
+    const prioritized = artistMatches.filter((track) => unique(track)).slice(0, TRACK_METADATA_SEARCH_LIMIT - 1);
+    seen.clear();
+    for (const track of prioritized) seen.add(key(track));
+    const tracks = [...prioritized, ...general.filter((track) => unique(track))].slice(0, TRACK_METADATA_SEARCH_LIMIT);
+    return this.#trackDetails(tracks, query, searchWarning);
+  }
+
+  async #searchTracks(title: string, artist?: string): Promise<LastfmTrack[]> {
+    const url = this.#buildApiUrl('track.search', {
+      track: title,
+      limit: String(TRACK_METADATA_SEARCH_LIMIT),
+      ...(artist && { artist })
+    });
+    const response = await firstValueFrom(this.#http.get<LastfmTrackSearchResponse | LastfmErrorResponse>(url));
+    if ('error' in response) throw new Error(response.message);
+    const matches = response.results.trackmatches.track;
+    return (Array.isArray(matches) ? matches : [matches].filter(Boolean)).slice(0, TRACK_METADATA_SEARCH_LIMIT);
+  }
+
+  async #trackDetails(
+    tracks: LastfmTrack[],
+    query: TrackMetadataQuery,
+    searchWarning?: string
+  ): Promise<TrackMetadataSearchResponse> {
+    let failed = 0;
+    const results = await Promise.all(
+      tracks.map(async (track, index): Promise<TrackMetadataResult | undefined> => {
+        const artist = typeof track.artist === 'string' ? track.artist : track.artist.name;
+        try {
+          const detailUrl = this.#buildApiUrl('track.getInfo', { artist, track: track.name });
+          const detail = await firstValueFrom(this.#http.get<LastfmErrorResponse | { track: LastfmTrack }>(detailUrl));
+          if ('error' in detail) throw new Error(detail.message);
+          const info = detail.track;
+          const resultArtist = typeof info.artist === 'string' ? info.artist : info.artist.name;
+          const album = info.album?.title;
+          const position = info.album?.['@attr']?.position;
+          const tags = info.toptags?.tag;
+          const genres = (Array.isArray(tags) ? tags : [tags].filter((tag) => tag !== undefined))
+            .map((tag) => tag.name)
+            .filter(Boolean);
+          return {
+            id: JSON.stringify([artist, track.name, index]),
+            source: 'Last.fm',
+            title: info.name,
+            artist: resultArtist,
+            album,
+            metadata: {
+              title: info.name,
+              ...(resultArtist && { artist: resultArtist }),
+              ...(album && { album }),
+              ...(info.mbid && { mbRecordingId: info.mbid }),
+              ...(position && /^\d+$/.test(position) && { trackNumber: Number(position) }),
+              ...(genres.length > 0 && { genres })
+            }
+          };
+        } catch (error) {
+          console.warn('Could not load Last.fm track details:', error);
+          failed++;
+          return undefined;
+        }
+      })
+    );
+    return {
+      results: rankTrackMetadata(
+        results.filter((result): result is TrackMetadataResult => !!result),
+        query
+      ),
+      ...((failed || searchWarning) && {
+        warning: [searchWarning, failed ? `Could not load details for ${failed} matching track(s).` : undefined]
+          .filter(Boolean)
+          .join(' ')
+      })
+    };
+  }
 
   async searchCoverPictures(artist: string, album: string): Promise<CoverArtSearchResponse> {
     const url = this.#buildApiUrl('album.search', { album, limit: String(COVER_ART_SEARCH_LIMIT) });

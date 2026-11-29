@@ -177,6 +177,8 @@ describe('FileMetadataDialogComponent', () => {
   let updateTrackAfterTagWrite: ReturnType<typeof vi.fn>;
   let searchLastfm: ReturnType<typeof vi.fn>;
   let searchMusicbrainz: ReturnType<typeof vi.fn>;
+  let searchLastfmTracks: ReturnType<typeof vi.fn>;
+  let searchMusicbrainzTracks: ReturnType<typeof vi.fn>;
   let closeDialog: ReturnType<typeof vi.fn>;
   let fixture: ComponentFixture<FileMetadataDialogComponent>;
 
@@ -319,6 +321,8 @@ describe('FileMetadataDialogComponent', () => {
     writeTags = vi.fn().mockResolvedValue(undefined);
     searchLastfm = vi.fn().mockResolvedValue({ results: [] });
     searchMusicbrainz = vi.fn().mockResolvedValue({ results: [] });
+    searchLastfmTracks = vi.fn().mockResolvedValue({ results: [] });
+    searchMusicbrainzTracks = vi.fn().mockResolvedValue({ results: [] });
     updateTrackAfterTagWrite = vi.fn().mockResolvedValue({
       hash: 'updated-track',
       fileName: 'song.mp3',
@@ -339,8 +343,14 @@ describe('FileMetadataDialogComponent', () => {
         { provide: MAT_DIALOG_DATA, useValue: { track, file: filePromise } },
         { provide: MatDialogRef, useValue: { close: closeDialog } },
         { provide: MediaTagsService, useValue: { extractAllMetadata, writeTags } },
-        { provide: LastfmMetadataService, useValue: { searchCoverPictures: searchLastfm } },
-        { provide: MusicbrainzMetadataService, useValue: { searchCoverPictures: searchMusicbrainz } },
+        {
+          provide: LastfmMetadataService,
+          useValue: { searchCoverPictures: searchLastfm, searchTrackMetadata: searchLastfmTracks }
+        },
+        {
+          provide: MusicbrainzMetadataService,
+          useValue: { searchCoverPictures: searchMusicbrainz, searchTrackMetadata: searchMusicbrainzTracks }
+        },
         { provide: LibraryService, useValue: { updateTrackAfterTagWrite } }
       ]
     }).compileComponents();
@@ -349,6 +359,63 @@ describe('FileMetadataDialogComponent', () => {
   }
 
   describe('loading and editing', () => {
+    it('applies selected metadata to the staged form and saves only changed fields', async () => {
+      const handle = { requestPermission: vi.fn().mockResolvedValue('granted') } as unknown as FileSystemFileHandle;
+      await create(Promise.resolve(file), handle, 'FLAC');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(inputFor('title').value).toBe('<title>');
+      });
+      searchMusicbrainzTracks.mockResolvedValue({
+        results: [
+          {
+            source: 'MusicBrainz',
+            id: 'id',
+            title: 'New',
+            artist: 'Artist',
+            album: 'Album',
+            metadata: {
+              title: 'New',
+              artist: 'Artist',
+              album: 'Album',
+              year: 2024,
+              genres: ['Jazz'],
+              mbRecordingId: 'id'
+            }
+          }
+        ]
+      });
+      const search = [...fixture.nativeElement.querySelectorAll('button')].find((button) =>
+        (button as HTMLButtonElement).textContent?.includes('Search for metadata')
+      ) as HTMLButtonElement;
+      search.click();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('New — Artist');
+      });
+      expect(searchMusicbrainzTracks).toHaveBeenCalledWith({ title: '<title>', artist: '', album: '' });
+      const apply = fixture.nativeElement.querySelector(
+        'button[aria-label^="Apply metadata for"]'
+      ) as HTMLButtonElement;
+      apply.click();
+      fixture.detectChanges();
+      expect(inputFor('title').value).toBe('New');
+      expect(inputFor('mbRecordingId').value).toBe('id');
+      expect(inputFor('bpm').value).toBe('123');
+      expect(fixture.nativeElement.textContent).toContain('Jazz');
+      expect(writeTags).not.toHaveBeenCalled();
+      saveButton().click();
+      await vi.waitFor(() => expect(writeTags).toHaveBeenCalled());
+      expect(writeTags.mock.calls[0][2]).toEqual({
+        title: 'New',
+        artist: 'Artist',
+        album: 'Album',
+        year: 2024,
+        genres: ['Jazz'],
+        mbRecordingId: 'id'
+      });
+    });
+
     it('shows loading and then displays fresh metadata as text', async () => {
       const { promise, resolve } = Promise.withResolvers<File>();
       await create(promise);
