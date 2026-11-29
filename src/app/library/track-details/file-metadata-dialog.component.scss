@@ -8,23 +8,6 @@
   margin: 0;
 }
 
-.cover-image {
-  margin: 1rem 0;
-}
-
-.cover-image img {
-  display: block;
-  max-width: 100%;
-  max-height: 20rem;
-  object-fit: contain;
-}
-
-.common-field {
-  display: block;
-  width: 100%;
-  padding-block: 0.4rem;
-}
-
 mat-expansion-panel {
   --mat-expansion-container-background-color: light-dark(#fff, #212121);
   --mat-expansion-container-text-color: light-dark(#1a1a1a, #fff);

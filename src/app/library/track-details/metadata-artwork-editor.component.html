@@ -1,0 +1,96 @@
+<mat-expansion-panel [expanded]="true">
+  <mat-expansion-panel-header>
+    <mat-panel-title>Pictures</mat-panel-title>
+  </mat-expansion-panel-header>
+  <ng-template matExpansionPanelContent>
+    @for (image of pictures(); track image.id) {
+      <figure class="cover-image">
+        @if (failedImages().has(image.url)) {
+          <p role="status">Could not display {{ image.alt }}.</p>
+        } @else {
+          <img
+            [src]="image.url"
+            [alt]="image.alt"
+            (error)="markImageFailed(image.url)"
+          />
+        }
+        <figcaption>{{ image.alt }} ({{ image.picture.format }})</figcaption>
+        <dl class="metadata-list">
+          @for (detail of image.details; track detail.path) {
+            <div class="metadata-entry">
+              <dt>{{ detail.path }}</dt>
+              <dd>{{ detail.value }}</dd>
+            </div>
+          }
+        </dl>
+        <button
+          matButton
+          type="button"
+          [attr.aria-label]="`Remove ${image.alt}`"
+          (click)="removePicture(image.id, searchArtworkButton)"
+        >
+          Remove
+        </button>
+      </figure>
+    } @empty {
+      <p>No embedded pictures.</p>
+    }
+    <button
+      #searchArtworkButton
+      matButton
+      type="button"
+      (click)="searchPictures()"
+    >
+      Search for cover art
+    </button>
+    @if (searchError(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
+    @if (pictureError(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
+    @for (provider of providerResults(); track provider.source) {
+      <section [attr.aria-label]="`${provider.source} results`">
+        <h3>{{ provider.source }}</h3>
+        @if (provider.loading) {
+          <p role="status">Searching {{ provider.source }}...</p>
+        } @else if (provider.error) {
+          <p role="alert">Could not search {{ provider.source }}: {{ provider.error }}</p>
+        } @else {
+          @if (provider.warning) {
+            <p role="alert">{{ provider.warning }}</p>
+          }
+          @for (result of provider.results; track result.id) {
+            <figure class="cover-image">
+              @if (failedImages().has(result.thumbUrl)) {
+                <p role="status">Could not display artwork for {{ result.album }}.</p>
+              } @else {
+                <img
+                  [src]="result.thumbUrl"
+                  [alt]="`Cover for ${result.album} by ${result.artist}`"
+                  (error)="markImageFailed(result.thumbUrl)"
+                />
+              }
+              <figcaption>{{ result.artist }} - {{ result.album }}</figcaption>
+              <button
+                matButton
+                type="button"
+                [attr.aria-label]="`Add cover for ${result.album} by ${result.artist} from ${result.source}`"
+                [disabled]="downloading().has(`${result.source}:${result.id}`)"
+                (click)="addPicture(result)"
+              >
+                @if (downloading().has(`${result.source}:${result.id}`)) {
+                  Downloading...
+                } @else {
+                  Add picture
+                }
+              </button>
+            </figure>
+          } @empty {
+            <p>No artwork found.</p>
+          }
+        }
+      </section>
+    }
+  </ng-template>
+</mat-expansion-panel>

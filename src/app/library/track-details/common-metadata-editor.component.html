@@ -1,0 +1,77 @@
+<mat-expansion-panel [expanded]="true">
+  <mat-expansion-panel-header>
+    <mat-panel-title>Common tags</mat-panel-title>
+  </mat-expansion-panel-header>
+  @for (field of model()().text; track field.key) {
+    @if (visibleFields()().has(field.key)) {
+      <mat-form-field
+        class="common-field"
+        appearance="outline"
+      >
+        <mat-label>{{ field.key }}</mat-label>
+        <input
+          matInput
+          type="text"
+          [formField]="commonForm().text[$index].value"
+        />
+      </mat-form-field>
+    }
+  }
+  @for (field of model()().number; track field.key) {
+    @if (visibleFields()().has(field.key)) {
+      <mat-form-field
+        class="common-field"
+        appearance="outline"
+      >
+        <mat-label>{{ field.key }}</mat-label>
+        <input
+          matInput
+          type="number"
+          step="any"
+          [formField]="commonForm().number[$index].value"
+        />
+      </mat-form-field>
+    }
+  }
+  @for (field of model()().boolean; track field.key) {
+    @if (visibleFields()().has(field.key)) {
+      <mat-checkbox
+        class="common-field"
+        [checked]="commonForm().boolean[$index].value().value()"
+        (change)="commonForm().boolean[$index].value().value.set($event.checked)"
+        >{{ field.key }}
+      </mat-checkbox>
+    }
+  }
+  @for (field of model()().arrays; track field.key) {
+    @if (visibleFields()().has(field.key)) {
+      <metadata-chips
+        class="common-field"
+        [label]="field.key"
+        [kind]="field.kind"
+        [field]="commonForm().arrays[$index].value"
+      />
+    }
+  }
+  <mat-form-field
+    class="common-field"
+    appearance="outline"
+  >
+    <mat-label>Add field</mat-label>
+    <mat-icon
+      matPrefix
+      svgIcon="add"
+      aria-hidden="true"
+    />
+    <mat-select
+      #fieldSelector
+      placeholder="Select a field"
+      [disabled]="availableFields().length === 0"
+      (selectionChange)="addCommonField($event.value); fieldSelector.value = null"
+    >
+      @for (field of availableFields(); track field) {
+        <mat-option [value]="field">{{ field }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</mat-expansion-panel>

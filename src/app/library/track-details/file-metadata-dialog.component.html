@@ -19,179 +19,19 @@
     @if (replacesId3()) {
       <p>Saving replaces ID3 tags. Native tags that are not represented in common metadata may be lost.</p>
     }
-    <mat-expansion-panel [expanded]="true">
-      <mat-expansion-panel-header>
-        <mat-panel-title>Common tags</mat-panel-title>
-      </mat-expansion-panel-header>
-      @for (field of commonFields().text; track field.key) {
-        @if (visibleFields().has(field.key)) {
-          <mat-form-field
-            class="common-field"
-            appearance="outline"
-          >
-            <mat-label>{{ field.key }}</mat-label>
-            <input
-              matInput
-              type="text"
-              [formField]="commonForm.text[$index].value"
-            />
-          </mat-form-field>
-        }
-      }
-      @for (field of commonFields().number; track field.key) {
-        @if (visibleFields().has(field.key)) {
-          <mat-form-field
-            class="common-field"
-            appearance="outline"
-          >
-            <mat-label>{{ field.key }}</mat-label>
-            <input
-              matInput
-              type="number"
-              step="any"
-              [formField]="commonForm.number[$index].value"
-            />
-          </mat-form-field>
-        }
-      }
-      @for (field of commonFields().boolean; track field.key) {
-        @if (visibleFields().has(field.key)) {
-          <mat-checkbox
-            class="common-field"
-            [checked]="commonForm.boolean[$index].value().value()"
-            (change)="commonForm.boolean[$index].value().value.set($event.checked)"
-            >{{ field.key }}</mat-checkbox
-          >
-        }
-      }
-      @for (field of commonFields().arrays; track field.key) {
-        @if (visibleFields().has(field.key)) {
-          <metadata-chips
-            class="common-field"
-            [label]="field.key"
-            [kind]="field.kind"
-            [field]="commonForm.arrays[$index].value"
-          />
-        }
-      }
-      <mat-form-field
-        class="common-field"
-        appearance="outline"
-      >
-        <mat-label>Add field</mat-label>
-        <mat-icon
-          matPrefix
-          svgIcon="add"
-          aria-hidden="true"
-        />
-        <mat-select
-          #fieldSelector
-          placeholder="Select a field"
-          [disabled]="availableFields().length === 0"
-          (selectionChange)="addCommonField($event.value); fieldSelector.value = null"
-        >
-          @for (field of availableFields(); track field) {
-            <mat-option [value]="field">{{ field }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    </mat-expansion-panel>
-    <mat-expansion-panel [expanded]="true">
-      <mat-expansion-panel-header>
-        <mat-panel-title>Pictures</mat-panel-title>
-      </mat-expansion-panel-header>
-      <ng-template matExpansionPanelContent>
-        @for (image of pictures(); track image.id) {
-          <figure class="cover-image">
-            @if (failedImages().has(image.url)) {
-              <p role="status">Could not display {{ image.alt }}.</p>
-            } @else {
-              <img
-                [src]="image.url"
-                [alt]="image.alt"
-                (error)="markImageFailed(image.url)"
-              />
-            }
-            <figcaption>{{ image.alt }} ({{ image.picture.format }})</figcaption>
-            <dl class="metadata-list">
-              @for (detail of image.details; track detail.path) {
-                <div class="metadata-entry">
-                  <dt>{{ detail.path }}</dt>
-                  <dd>{{ detail.value }}</dd>
-                </div>
-              }
-            </dl>
-            <button
-              matButton
-              type="button"
-              [attr.aria-label]="`Remove ${image.alt}`"
-              (click)="removePicture(image.id, searchArtworkButton)"
-            >
-              Remove
-            </button>
-          </figure>
-        } @empty {
-          <p>No embedded pictures.</p>
-        }
-        <button
-          #searchArtworkButton
-          matButton
-          type="button"
-          (click)="searchPictures()"
-        >
-          Search for cover art
-        </button>
-        @if (searchError(); as message) {
-          <p role="alert">{{ message }}</p>
-        }
-        @if (pictureError(); as message) {
-          <p role="alert">{{ message }}</p>
-        }
-        @for (provider of providerResults(); track provider.source) {
-          <section [attr.aria-label]="`${provider.source} results`">
-            <h3>{{ provider.source }}</h3>
-            @if (provider.loading) {
-              <p role="status">Searching {{ provider.source }}...</p>
-            } @else if (provider.error) {
-              <p role="alert">Could not search {{ provider.source }}: {{ provider.error }}</p>
-            } @else {
-              @if (provider.warning) {
-                <p role="alert">{{ provider.warning }}</p>
-              }
-              @for (result of provider.results; track result.id) {
-                <figure class="cover-image">
-                  @if (failedImages().has(result.thumbUrl)) {
-                    <p role="status">Could not display artwork for {{ result.album }}.</p>
-                  } @else {
-                    <img
-                      [src]="result.thumbUrl"
-                      [alt]="`Cover for ${result.album} by ${result.artist}`"
-                      (error)="markImageFailed(result.thumbUrl)"
-                    />
-                  }
-                  <figcaption>{{ result.artist }} - {{ result.album }}</figcaption>
-                  <button
-                    matButton
-                    type="button"
-                    [attr.aria-label]="`Add cover for ${result.album} by ${result.artist} from ${result.source}`"
-                    [disabled]="downloading().has(`${result.source}:${result.id}`)"
-                    (click)="addPicture(result)"
-                  >
-                    @if (downloading().has(`${result.source}:${result.id}`)) {
-                      Downloading...
-                    } @else {
-                      Add picture
-                    }
-                  </button>
-                </figure>
-              } @empty {
-                <p>No artwork found.</p>
-              }
-            }
-          </section>
-        }
-      </ng-template>
-    </mat-expansion-panel>
+    <common-metadata-editor
+      [model]="commonFields"
+      [commonForm]="commonForm"
+      [visibleFields]="visibleFields"
+      (fieldAdded)="addCommonField($event)"
+    />
+    <metadata-artwork-editor
+      [initialPictures]="initialPictures()"
+      [artist]="artist"
+      [album]="album"
+      (pendingDownloadsChange)="pendingDownloads.set($event)"
+      (picturesChange)="pictures.set($event)"
+    />
     @for (section of additionalSections(); track section.title) {
       <mat-expansion-panel [expanded]="section.title !== 'Native tags'">
         <mat-expansion-panel-header>
