@@ -163,6 +163,7 @@ function verifyAndReleaseImages(fixture: ComponentFixture<FileMetadataDialogComp
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test-1');
 }
 
+// eslint-disable-next-line max-lines-per-function -- Vitest suite groups setup and nested suites
 describe('FileMetadataDialogComponent', () => {
   const file = new File(['audio'], 'song.mp3');
   let extractAllMetadata: ReturnType<typeof vi.fn>;
@@ -331,164 +332,172 @@ describe('FileMetadataDialogComponent', () => {
     fixture.detectChanges();
   }
 
-  it('shows loading and then displays fresh metadata as text', async () => {
-    const { promise, resolve } = Promise.withResolvers<File>();
-    await create(promise);
-    expect(fixture.nativeElement.textContent).toContain('Reading file metadata');
-    resolve(file);
-    await vi.waitFor(() => {
+  describe('loading and editing', () => {
+    it('shows loading and then displays fresh metadata as text', async () => {
+      const { promise, resolve } = Promise.withResolvers<File>();
+      await create(promise);
+      expect(fixture.nativeElement.textContent).toContain('Reading file metadata');
+      resolve(file);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('title');
+      });
+      expectInitialMetadataView();
+      expect(inputFor('title').closest('mat-form-field')?.querySelector('mat-label')?.textContent).toBe('title');
+      expect(inputFor('year').closest('mat-form-field')?.querySelector('mat-label')?.textContent).toBe('year');
+      expect(fixture.nativeElement.querySelector('title')).toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('Close');
+      expect(fixture.nativeElement.querySelectorAll('input[aria-label="Add genres"]')).toHaveLength(1);
+
+      const select: MatSelect = fixture.debugElement.query(By.directive(MatSelect)).componentInstance;
+      const addIcon = fixture.nativeElement.querySelector(':scope mat-form-field mat-icon[svgIcon="add"]');
+      expect(addIcon?.getAttribute('aria-hidden')).toBe('true');
+      expect(addIcon?.hasAttribute('matprefix')).toBe(true);
+      select.open();
       fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain('title');
+      expect(select.options.some((option) => option.value === 'title')).toBe(false);
+      expect(select.options.some((option) => option.value === 'genres')).toBe(false);
+      select.close();
+      editAdditionalFields();
+      expect(fixture.nativeElement.textContent).toContain('New artist');
+      expect(fixture.nativeElement.textContent).not.toContain('Other common fields');
+      await toggleAndCheckAdditionalPanels();
     });
-    expectInitialMetadataView();
-    expect(inputFor('title').closest('mat-form-field')?.querySelector('mat-label')?.textContent).toBe('title');
-    expect(inputFor('year').closest('mat-form-field')?.querySelector('mat-label')?.textContent).toBe('year');
-    expect(fixture.nativeElement.querySelector('title')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Close');
-    expect(fixture.nativeElement.querySelectorAll('input[aria-label="Add genres"]')).toHaveLength(1);
 
-    const select: MatSelect = fixture.debugElement.query(By.directive(MatSelect)).componentInstance;
-    const addIcon = fixture.nativeElement.querySelector(':scope mat-form-field mat-icon[svgIcon="add"]');
-    expect(addIcon?.getAttribute('aria-hidden')).toBe('true');
-    expect(addIcon?.hasAttribute('matprefix')).toBe(true);
-    select.open();
-    fixture.detectChanges();
-    expect(select.options.some((option) => option.value === 'title')).toBe(false);
-    expect(select.options.some((option) => option.value === 'genres')).toBe(false);
-    select.close();
-    editAdditionalFields();
-    expect(fixture.nativeElement.textContent).toContain('New artist');
-    expect(fixture.nativeElement.textContent).not.toContain('Other common fields');
-    await toggleAndCheckAdditionalPanels();
-  });
-
-  it('does not create image URLs after the dialog is destroyed while reading metadata', async () => {
-    const { promise, resolve } = Promise.withResolvers<unknown>();
-    const filePromise = Promise.withResolvers<File>();
-    await create(filePromise.promise);
-    extractAllMetadata.mockReturnValue(promise);
-    filePromise.resolve(file);
-    await vi.waitFor(() => expect(extractAllMetadata).toHaveBeenCalled());
-    fixture.destroy();
-    resolve({ common: { picture: [{ format: 'image/png', data: new Uint8Array([1]) }] } });
-    await promise;
-    await Promise.resolve();
-    expect(URL.createObjectURL).not.toHaveBeenCalled();
-  });
-
-  it('edits the signal form without changing the parsed metadata or retaining edits on reopen', async () => {
-    const { promise, resolve } = Promise.withResolvers<File>();
-    await create(promise);
-    const original = {
-      common: { title: 'Original', year: 2020, compilation: false },
-      native: {},
-      format: {},
-      quality: {}
-    };
-    extractAllMetadata.mockResolvedValue(original);
-    resolve(file);
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelectorAll(':scope .common-field input').length).toBeGreaterThan(0);
+    it('does not create image URLs after the dialog is destroyed while reading metadata', async () => {
+      const { promise, resolve } = Promise.withResolvers<unknown>();
+      const filePromise = Promise.withResolvers<File>();
+      await create(filePromise.promise);
+      extractAllMetadata.mockReturnValue(promise);
+      filePromise.resolve(file);
+      await vi.waitFor(() => expect(extractAllMetadata).toHaveBeenCalled());
+      fixture.destroy();
+      resolve({ common: { picture: [{ format: 'image/png', data: new Uint8Array([1]) }] } });
+      await promise;
+      await Promise.resolve();
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
     });
-    const title = inputFor('title');
-    title.value = 'Changed';
-    title.dispatchEvent(new Event('input'));
-    const year = inputFor('year');
-    year.value = '2024';
-    year.dispatchEvent(new Event('input'));
-    inputFor('compilation').click();
-    addField('mood');
-    inputFor('mood').value = 'Temporary';
-    inputFor('mood').dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    expect(original.common).toEqual({ title: 'Original', year: 2020, compilation: false });
-    expect(title.value).toBe('Changed');
-    expect(year.value).toBe('2024');
-    expect(inputFor('compilation').checked).toBe(true);
-    fixture.destroy();
-    fixture = TestBed.createComponent(FileMetadataDialogComponent);
-    fixture.detectChanges();
-    await vi.waitFor(() => {
+
+    it('edits the signal form without changing the parsed metadata or retaining edits on reopen', async () => {
+      const { promise, resolve } = Promise.withResolvers<File>();
+      await create(promise);
+      const original = {
+        common: { title: 'Original', year: 2020, compilation: false },
+        native: {},
+        format: {},
+        quality: {}
+      };
+      extractAllMetadata.mockResolvedValue(original);
+      resolve(file);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelectorAll(':scope .common-field input').length).toBeGreaterThan(0);
+      });
+      const title = inputFor('title');
+      title.value = 'Changed';
+      title.dispatchEvent(new Event('input'));
+      const year = inputFor('year');
+      year.value = '2024';
+      year.dispatchEvent(new Event('input'));
+      inputFor('compilation').click();
+      addField('mood');
+      inputFor('mood').value = 'Temporary';
+      inputFor('mood').dispatchEvent(new Event('input'));
       fixture.detectChanges();
-      expect(inputFor('title').value).toBe('Original');
-    });
-    expect(inputFor('year').value).toBe('2020');
-    expect(inputFor('compilation').checked).toBe(false);
-    expect(() => inputFor('mood')).toThrow('Missing input mood');
-    expect(fixture.nativeElement.textContent).not.toContain('Pictures');
-    expect(fixture.nativeElement.textContent).toContain('Format');
-    expect(fixture.nativeElement.textContent).toContain('Native tags');
-    expect(fixture.nativeElement.textContent).not.toContain('Quality information');
-  });
-
-  it('disables the field selector after adding every remaining field', async () => {
-    await create(Promise.resolve(file));
-    await vi.waitFor(() => {
+      expect(original.common).toEqual({ title: 'Original', year: 2020, compilation: false });
+      expect(title.value).toBe('Changed');
+      expect(year.value).toBe('2024');
+      expect(inputFor('compilation').checked).toBe(true);
+      fixture.destroy();
+      fixture = TestBed.createComponent(FileMetadataDialogComponent);
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('mat-select')).not.toBeNull();
-    });
-    const select: MatSelect = fixture.debugElement.query(By.directive(MatSelect)).componentInstance;
-    select.open();
-    fixture.detectChanges();
-    const keys: string[] = select.options.map((option) => option.value);
-    select.close();
-    for (const key of keys) addField(key);
-    expect(select.disabled).toBe(true);
-    expect(scalarInputs()).toHaveLength(Object.keys(COMMON_SCALAR_FIELDS).length);
-    expect(fixture.nativeElement.querySelectorAll('metadata-chips')).toHaveLength(
-      Object.keys(COMMON_ARRAY_FIELDS).length
-    );
-  }, 15_000);
-
-  it('explains when there is no file handle', async () => {
-    await create();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('no saved file handle');
-    expect(extractAllMetadata).not.toHaveBeenCalled();
-  });
-
-  it('shows file access errors', async () => {
-    const { promise, reject } = Promise.withResolvers<File>();
-    await create(promise);
-    reject(new Error('Permission denied'));
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Permission denied');
-    expect(extractAllMetadata).not.toHaveBeenCalled();
-  });
-
-  it('shows parser errors', async () => {
-    const { promise, resolve } = Promise.withResolvers<File>();
-    await create(promise);
-    extractAllMetadata.mockRejectedValue(new Error('Cannot parse file'));
-    resolve(file);
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain('Cannot parse file');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(inputFor('title').value).toBe('Original');
+      });
+      expect(inputFor('year').value).toBe('2020');
+      expect(inputFor('compilation').checked).toBe(false);
+      expect(() => inputFor('mood')).toThrow('Missing input mood');
+      expect(fixture.nativeElement.textContent).not.toContain('Pictures');
+      expect(fixture.nativeElement.textContent).toContain('Format');
+      expect(fixture.nativeElement.textContent).toContain('Native tags');
+      expect(fixture.nativeElement.textContent).not.toContain('Quality information');
     });
   });
 
-  it('requests write permission and saves changed tags to the original file', async () => {
-    const { handle, requestPermission } = await saveWithPermission('granted');
-
-    await vi.waitFor(() =>
-      expect(closeDialog).toHaveBeenCalledWith(expect.objectContaining({ hash: 'updated-track' }))
-    );
-    expect(requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' });
-    expect(writeTags).toHaveBeenCalledWith(file, handle, { title: 'Updated title' });
-    expect(updateTrackAfterTagWrite).toHaveBeenCalledOnce();
+  describe('field state', () => {
+    it('disables the field selector after adding every remaining field', async () => {
+      await create(Promise.resolve(file));
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('mat-select')).not.toBeNull();
+      });
+      const select: MatSelect = fixture.debugElement.query(By.directive(MatSelect)).componentInstance;
+      select.open();
+      fixture.detectChanges();
+      const keys: string[] = select.options.map((option) => option.value);
+      select.close();
+      for (const key of keys) addField(key);
+      expect(select.disabled).toBe(true);
+      expect(scalarInputs()).toHaveLength(Object.keys(COMMON_SCALAR_FIELDS).length);
+      expect(fixture.nativeElement.querySelectorAll('metadata-chips')).toHaveLength(
+        Object.keys(COMMON_ARRAY_FIELDS).length
+      );
+    }, 15_000);
   });
 
-  it('reports denied write permission without attempting to write', async () => {
-    await saveWithPermission('denied');
-
-    await vi.waitFor(() => {
+  describe('error handling', () => {
+    it('explains when there is no file handle', async () => {
+      await create();
+      await fixture.whenStable();
       fixture.detectChanges();
-      expect(fixture.nativeElement.textContent).toContain('Permission to write this file was not granted');
+      expect(fixture.nativeElement.textContent).toContain('no saved file handle');
+      expect(extractAllMetadata).not.toHaveBeenCalled();
     });
-    expect(writeTags).not.toHaveBeenCalled();
-    expect(closeDialog).not.toHaveBeenCalled();
+
+    it('shows file access errors', async () => {
+      const { promise, reject } = Promise.withResolvers<File>();
+      await create(promise);
+      reject(new Error('Permission denied'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Permission denied');
+      expect(extractAllMetadata).not.toHaveBeenCalled();
+    });
+
+    it('shows parser errors', async () => {
+      const { promise, resolve } = Promise.withResolvers<File>();
+      await create(promise);
+      extractAllMetadata.mockRejectedValue(new Error('Cannot parse file'));
+      resolve(file);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('Cannot parse file');
+      });
+    });
+  });
+
+  describe('saving', () => {
+    it('requests write permission and saves changed tags to the original file', async () => {
+      const { handle, requestPermission } = await saveWithPermission('granted');
+
+      await vi.waitFor(() =>
+        expect(closeDialog).toHaveBeenCalledWith(expect.objectContaining({ hash: 'updated-track' }))
+      );
+      expect(requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' });
+      expect(writeTags).toHaveBeenCalledWith(file, handle, { title: 'Updated title' });
+      expect(updateTrackAfterTagWrite).toHaveBeenCalledOnce();
+    });
+
+    it('reports denied write permission without attempting to write', async () => {
+      await saveWithPermission('denied');
+
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('Permission to write this file was not granted');
+      });
+      expect(writeTags).not.toHaveBeenCalled();
+      expect(closeDialog).not.toHaveBeenCalled();
+    });
   });
 });
