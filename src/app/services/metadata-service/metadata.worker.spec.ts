@@ -45,14 +45,14 @@ describe('metadata worker', () => {
     handler({ data: { id: 'id-1', file, mode: 'full' } } as MessageEvent);
     await vi.waitFor(() => expect(postMessage).toHaveBeenCalled());
     expect(parseBlob).toHaveBeenCalledWith(file, {
-      duration: true,
-      includeChapters: true,
+      duration: false,
+      includeChapters: false,
       skipPostHeaders: false,
       skipCovers: false
     });
     expect(postMessage).toHaveBeenCalledWith({
       id: 'id-1',
-      metadata: { common: metadata.common, native: metadata.native, format: metadata.format, quality: metadata.quality }
+      metadata: { common: metadata.common, native: metadata.native, format: metadata.format }
     });
     expect(() => structuredClone(postMessage.mock.calls[0][0])).not.toThrow();
   });

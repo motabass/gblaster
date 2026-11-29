@@ -1,4 +1,11 @@
-import type { FullMetadataWorkerRequest, Id3CoverPicture, Id3Tags, TagsWorkerRequest } from './id3-tags.service';
+import type {
+  FullMetadataWorkerRequest,
+  FullMetadataWorkerResponse,
+  Id3CoverPicture,
+  Id3Tags,
+  TagsWorkerRequest,
+  TagsWorkerResponse
+} from './id3-tags.service';
 import { parseBlob } from 'music-metadata';
 
 /**
@@ -9,10 +16,11 @@ async function handleMessage(event: MessageEvent<TagsWorkerRequest | FullMetadat
   const { id, file, mode } = event.data;
 
   if (!id || !file) {
-    postMessage({
+    const invalidResponse: TagsWorkerResponse | FullMetadataWorkerResponse = {
       id: id || 'unknown',
       error: 'Invalid request: missing id or file'
-    });
+    };
+    postMessage(invalidResponse);
     return;
   }
 
@@ -24,17 +32,23 @@ async function handleMessage(event: MessageEvent<TagsWorkerRequest | FullMetadat
         skipPostHeaders: false,
         skipCovers: false
       });
-      postMessage({ id, metadata: { common: { ...common }, native, format } });
+      const fullResponse: FullMetadataWorkerResponse = {
+        id,
+        metadata: { common: { ...common }, native, format }
+      };
+      postMessage(fullResponse);
       return;
     }
     const tags = await extractTags(file);
-    postMessage({ id, tags });
+    const tagsResponse: TagsWorkerResponse = { id, tags };
+    postMessage(tagsResponse);
   } catch (error) {
     let errorMessage = 'Unknown error during tag extraction';
     if (error instanceof Error) {
       errorMessage = error.message;
     }
-    postMessage({ id, error: errorMessage });
+    const errorResponse: TagsWorkerResponse | FullMetadataWorkerResponse = { id, error: errorMessage };
+    postMessage(errorResponse);
   }
 }
 

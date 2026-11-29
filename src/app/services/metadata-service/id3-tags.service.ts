@@ -37,6 +37,11 @@ export interface FullMetadataWorkerRequest {
 export interface TagsWorkerResponse {
   id: string;
   tags?: Id3Tags;
+  error?: string;
+}
+
+export interface FullMetadataWorkerResponse {
+  id: string;
   metadata?: FullFileMetadata;
   error?: string;
 }
@@ -50,7 +55,10 @@ export class Id3TagsService implements OnDestroy {
   #nextId = 0;
   readonly #pendingRequests = new Map<
     string,
-    { resolve: (response: TagsWorkerResponse) => void; reject: (error: Error) => void }
+    {
+      resolve: (response: unknown) => void;
+      reject: (error: Error) => void;
+    }
   >();
 
   /**
@@ -70,7 +78,7 @@ export class Id3TagsService implements OnDestroy {
   @param timeoutMs Maximum time to wait for extraction, in milliseconds.
   */
   async extractTags(file: File, timeoutMs = 30_000): Promise<Id3Tags | undefined> {
-    const response = await this.#request(file, 'tags', timeoutMs);
+    const response = await this.#request<TagsWorkerResponse>(file, 'tags', timeoutMs);
     return response.tags;
   }
 
@@ -78,7 +86,7 @@ export class Id3TagsService implements OnDestroy {
   Reads all file metadata without consulting or updating the library cache.
   */
   async extractAllMetadata(file: File, timeoutMs = 30_000): Promise<FullFileMetadata> {
-    const response = await this.#request(file, 'full', timeoutMs);
+    const response = await this.#request<FullMetadataWorkerResponse>(file, 'full', timeoutMs);
     if (!response.metadata) {
       throw new Error('Metadata worker returned no metadata');
     }
@@ -107,14 +115,18 @@ export class Id3TagsService implements OnDestroy {
     }
   }
 
-  #request(file: File, mode: 'tags' | 'full', timeoutMs: number): Promise<TagsWorkerResponse> {
+  #request<TResponse extends TagsWorkerResponse | FullMetadataWorkerResponse>(
+    file: File,
+    mode: 'tags' | 'full',
+    timeoutMs: number
+  ): Promise<TResponse> {
     if (!this.#worker) {
       return Promise.reject(new Error('Metadata worker is not available'));
     }
 
     const id = `id-${this.#nextId++}`;
 
-    return new Promise<TagsWorkerResponse>((resolve, reject) => {
+    return new Promise<TResponse>((resolve, reject) => {
       // Set timeout to avoid hanging promises
       const timeoutId = setTimeout(() => {
         this.#pendingRequests.delete(id);
@@ -124,7 +136,7 @@ export class Id3TagsService implements OnDestroy {
       this.#pendingRequests.set(id, {
         resolve: (response) => {
           clearTimeout(timeoutId);
-          resolve(response);
+          resolve(response as TResponse);
         },
         reject: (error) => {
           clearTimeout(timeoutId);
@@ -145,7 +157,7 @@ export class Id3TagsService implements OnDestroy {
   /**
   Resolves or rejects the pending request identified by a worker response.
   */
-  #handleMessage = (event: MessageEvent<TagsWorkerResponse>): void => {
+  #handleMessage = (event: MessageEvent<TagsWorkerResponse | FullMetadataWorkerResponse>): void => {
     const { id, error } = event.data;
     const request = this.#pendingRequests.get(id);
 
