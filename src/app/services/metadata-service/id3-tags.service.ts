@@ -49,14 +49,17 @@ export class Id3TagsService implements OnDestroy {
   @param timeoutMs Maximum time to wait for extraction, in milliseconds.
   */
   async extractTags(file: File, timeoutMs = 30_000): Promise<Id3Tags | undefined> {
-    return this.#request(() => this.#worker.remote.extractTags(file), timeoutMs);
+    return this.#request<Id3Tags | undefined>(() => this.#worker.remote.extractTags(file), timeoutMs);
   }
 
   /**
   Reads all file metadata without consulting or updating the library cache.
   */
   async extractAllMetadata(file: File, timeoutMs = 30_000): Promise<FullFileMetadata> {
-    const metadata = await this.#request(() => this.#worker.remote.extractAllMetadata(file), timeoutMs);
+    const metadata = await this.#request<FullFileMetadata>(
+      () => this.#worker.remote.extractAllMetadata(file),
+      timeoutMs
+    );
     if (!metadata) {
       throw new Error('Metadata worker returned no metadata');
     }
