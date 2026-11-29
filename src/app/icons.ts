@@ -1,4 +1,5 @@
 export const ICON_NAMES = [
+  'add',
   'logo',
   'account-music',
   'album',

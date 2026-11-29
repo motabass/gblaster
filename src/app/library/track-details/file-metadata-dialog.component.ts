@@ -1,10 +1,12 @@
 import type { OnInit } from '@angular/core';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
-import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { MatIcon } from '@angular/material/icon';
+import { MatOption } from '@angular/material/core';
+import { MatSelect } from '@angular/material/select';
 import { form, FormField } from '@angular/forms/signals';
 import {
   MAT_DIALOG_DATA,
@@ -105,12 +107,15 @@ Shows metadata freshly read from the selected file.
     MatExpansionPanelTitle,
     MatExpansionPanelContent,
     FormField,
-    NgTemplateOutlet,
     MetadataChipsComponent,
     MatFormField,
     MatLabel,
+    MatPrefix,
     MatInput,
-    MatCheckbox
+    MatIcon,
+    MatCheckbox,
+    MatSelect,
+    MatOption
   ],
   templateUrl: './file-metadata-dialog.component.html',
   styleUrl: './file-metadata-dialog.component.scss'
@@ -127,6 +132,14 @@ export class FileMetadataDialogComponent implements OnInit {
   protected readonly commonForm = form(this.#model);
   protected readonly commonFields = this.#model.asReadonly();
   protected readonly visibleFields = signal(visibleCommonFields({}));
+  protected readonly availableFields = computed(() => {
+    const fields = this.commonFields();
+    const visible = this.visibleFields();
+    return [...fields.text, ...fields.number, ...fields.boolean, ...fields.arrays]
+      .map((field) => field.key)
+      .filter((key) => !visible.has(key))
+      .toSorted((a, b) => a.localeCompare(b));
+  });
   protected readonly additionalSections = signal<{ title: string; entries: MetadataEntry[]; images?: CoverImage[] }[]>(
     []
   );
@@ -143,6 +156,11 @@ export class FileMetadataDialogComponent implements OnInit {
 
   protected markImageFailed(url: string): void {
     this.failedImages.update((failed) => new Set(failed).add(url));
+  }
+
+  protected addCommonField(key: string): void {
+    const field = this.availableFields().find((candidate) => candidate === key);
+    if (field) this.visibleFields.update((visible) => new Set(visible).add(field));
   }
 
   async #load(): Promise<void> {

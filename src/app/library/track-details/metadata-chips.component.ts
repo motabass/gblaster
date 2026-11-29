@@ -36,7 +36,6 @@ Edits one common metadata array using accessible Material chips.
         }
       </mat-chip-grid>
       <input
-        placeholder="Add value and press Enter"
         [matChipInputFor]="grid"
         [attr.aria-label]="'Add ' + label()"
         (matChipInputTokenEnd)="add($event)"

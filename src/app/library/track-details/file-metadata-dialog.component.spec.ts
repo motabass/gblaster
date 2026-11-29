@@ -1,5 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatIconTestingModule } from '@angular/material/icon/testing';
+import { MatSelect } from '@angular/material/select';
+import { By } from '@angular/platform-browser';
 import { Id3TagsService } from '../../services/metadata-service/id3-tags.service';
 import { FileMetadataDialogComponent, metadataEntries } from './file-metadata-dialog.component';
 import {
@@ -94,12 +97,12 @@ async function checkAdditionalPanels(
     { title: 'Format information', path: 'format.tagTypes', value: 'ID3v2, ID3v1' },
     { title: 'Native information', path: 'native.ID3[0].value', value: 'custom tag' }
   ];
-  expect(headers).toHaveLength(4);
+  expect(headers).toHaveLength(3);
   expect(fixture.nativeElement.textContent).not.toContain('Quality information');
   expect(fixture.nativeElement.textContent).not.toContain('Test warning');
   for (const section of sections) expect(fixture.nativeElement.textContent).not.toContain(section.path);
   for (const [index, section] of sections.entries()) {
-    const header = headers[index + 1];
+    const header = headers[index];
     expect(header.textContent).toContain(section.title);
     expect(header.getAttribute('aria-expanded')).toBe('false');
     header.click();
@@ -128,7 +131,7 @@ async function checkAdditionalPanels(
     for (const other of sections) {
       if (other !== section) expect(panel?.textContent).not.toContain(other.path);
     }
-    for (const [otherIndex, otherHeader] of [...headers].slice(1).entries()) {
+    for (const [otherIndex, otherHeader] of [...headers].entries()) {
       if (otherIndex !== index) expect(otherHeader.getAttribute('aria-expanded')).toBe('false');
     }
     header.click();
@@ -186,6 +189,20 @@ describe('FileMetadataDialogComponent', () => {
     return input;
   }
 
+  function addField(key: string): void {
+    const select: MatSelect = fixture.debugElement.query(By.directive(MatSelect)).componentInstance;
+    select.open();
+    fixture.detectChanges();
+    const option = [...document.querySelectorAll<HTMLElement>('mat-option')].find(
+      (item) => item.textContent?.trim() === key
+    );
+    expect(option).toBeDefined();
+    option?.click();
+    fixture.detectChanges();
+    expect(select.value).toBeNull();
+    expect(select.options.some((item) => item.value === key)).toBe(false);
+  }
+
   async function create(filePromise?: Promise<File>) {
     extractAllMetadata = vi.fn().mockResolvedValue({
       common: {
@@ -205,7 +222,7 @@ describe('FileMetadataDialogComponent', () => {
       quality: { warnings: [{ message: 'Test warning' }] }
     });
     await TestBed.configureTestingModule({
-      imports: [FileMetadataDialogComponent],
+      imports: [FileMetadataDialogComponent, MatIconTestingModule],
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: { fileName: 'song.mp3', file: filePromise } },
         { provide: MatDialogRef, useValue: { close: vi.fn() } },
@@ -244,30 +261,38 @@ describe('FileMetadataDialogComponent', () => {
     expect(fixture.nativeElement.querySelector('metadata-chips').textContent).toContain('Rock');
     expect(fixture.nativeElement.querySelectorAll('input[aria-label="Add genres"]')).toHaveLength(1);
 
-    const headers: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('mat-expansion-panel-header');
-    const otherFieldsHeader = headers[0];
-    expect(otherFieldsHeader.textContent).toContain('Other common fields');
-    expect(otherFieldsHeader.getAttribute('aria-expanded')).toBe('false');
-    otherFieldsHeader.click();
+    const select: MatSelect = fixture.debugElement.query(By.directive(MatSelect)).componentInstance;
+    const addIcon = fixture.nativeElement.querySelector(':scope mat-form-field mat-icon[svgIcon="add"]');
+    expect(addIcon?.getAttribute('aria-hidden')).toBe('true');
+    expect(addIcon?.hasAttribute('matprefix')).toBe(true);
+    select.open();
     fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(otherFieldsHeader.getAttribute('aria-expanded')).toBe('true');
-    const allInputs = scalarInputs();
-    expect(allInputs).toHaveLength(Object.keys(COMMON_SCALAR_FIELDS).length);
-    expect(fixture.nativeElement.querySelectorAll('metadata-chips')).toHaveLength(
-      Object.keys(COMMON_ARRAY_FIELDS).length
-    );
+    expect(select.options.some((option) => option.value === 'title')).toBe(false);
+    expect(select.options.some((option) => option.value === 'genres')).toBe(false);
+    select.close();
+    addField('mood');
+    const mood = inputFor('mood');
+    mood.value = 'Calm';
+    mood.dispatchEvent(new Event('input'));
+    addField('originalYear');
+    expect(inputFor('originalYear').value).toBe('');
+    addField('podcast');
     const podcast = inputFor('podcast');
     expect(podcast.checked).toBe(false);
     podcast.click();
     fixture.detectChanges();
-    otherFieldsHeader.click();
-    fixture.detectChanges();
-    otherFieldsHeader.click();
-    fixture.detectChanges();
+    addField('artists');
     expect(podcast.checked).toBe(true);
+    expect(mood.value).toBe('Calm');
+    const artists: HTMLInputElement = fixture.nativeElement.querySelector('input[aria-label="Add artists"]');
+    artists.value = 'New artist';
+    artists.dispatchEvent(new Event('input'));
+    artists.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('New artist');
+    expect(fixture.nativeElement.textContent).not.toContain('Other common fields');
 
+    const headers: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('mat-expansion-panel-header');
     await checkAdditionalPanels(fixture, headers);
     verifyAndReleaseImages(fixture);
   });
@@ -308,6 +333,9 @@ describe('FileMetadataDialogComponent', () => {
     year.value = '2024';
     year.dispatchEvent(new Event('input'));
     inputFor('compilation').click();
+    addField('mood');
+    inputFor('mood').value = 'Temporary';
+    inputFor('mood').dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(original.common).toEqual({ title: 'Original', year: 2020, compilation: false });
     expect(title.value).toBe('Changed');
@@ -322,10 +350,30 @@ describe('FileMetadataDialogComponent', () => {
     });
     expect(inputFor('year').value).toBe('2020');
     expect(inputFor('compilation').checked).toBe(false);
+    expect(() => inputFor('mood')).toThrow('Missing input mood');
     expect(fixture.nativeElement.textContent).not.toContain('Coverart');
     expect(fixture.nativeElement.textContent).toContain('Format information');
     expect(fixture.nativeElement.textContent).toContain('Native information');
     expect(fixture.nativeElement.textContent).not.toContain('Quality information');
+  });
+
+  it('disables the field selector after adding every remaining field', async () => {
+    await create(Promise.resolve(file));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('mat-select')).not.toBeNull();
+    });
+    const select: MatSelect = fixture.debugElement.query(By.directive(MatSelect)).componentInstance;
+    select.open();
+    fixture.detectChanges();
+    const keys: string[] = select.options.map((option) => option.value);
+    select.close();
+    for (const key of keys) addField(key);
+    expect(select.disabled).toBe(true);
+    expect(scalarInputs()).toHaveLength(Object.keys(COMMON_SCALAR_FIELDS).length);
+    expect(fixture.nativeElement.querySelectorAll('metadata-chips')).toHaveLength(
+      Object.keys(COMMON_ARRAY_FIELDS).length
+    );
   });
 
   it('explains when there is no file handle', async () => {
