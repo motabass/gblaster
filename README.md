@@ -28,6 +28,12 @@ Playwright runs against Chromium, Firefox, and WebKit. Install the browsers with
 - 📱 Responsive Layout for Desktop and Mobile
 - 💾 Working offline and installable on most OSs
 
+### Editing cover artwork
+
+Open a track's file metadata dialog and expand **Pictures** to search MusicBrainz and Last.fm using the current artist and album fields. Add downloaded PNG or JPEG artwork or remove individual pictures, then save to write the changes to the original file. An explicit search works even when automatic web metadata is disabled.
+
+Saving requires write permission and a supported audio format. Some image servers may block browser downloads, and some formats restrict the number or types of pictures. Saving MPEG, ADTS and WAV files replaces their ID3 tags with the loaded common metadata; native fields not represented in common metadata may be lost.
+
 ### Dependencies
 
 [Graph](https://npmgraph.js.org/?q=https%3A%2F%2Fraw.githubusercontent.com%2Fmotabass%2Fgblaster%2Frefs%2Fheads%2Fmain%2Fpackage.json#sizing=&zoom=w)

@@ -43,3 +43,15 @@ export function commonMetadataTagPatch(model: CommonMetadataFormModel, original:
   addArrayChanges(patch, model, original);
   return patch;
 }
+
+/**
+Builds a complete common-tag patch for a replacement ID3 tag.
+*/
+export function commonMetadataReplacementPatch(model: CommonMetadataFormModel, original: ICommonTagsResult): TagPatch {
+  const changes = commonMetadataTagPatch(model, original);
+  const patch: TagPatch = { ...original, ...changes };
+  if (changes.year !== undefined && changes.date === undefined && original.date !== undefined) {
+    patch.date = changes.year === null ? null : String(changes.year);
+  }
+  return patch;
+}

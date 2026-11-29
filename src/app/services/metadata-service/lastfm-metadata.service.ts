@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import type { Id3Tags } from './id3-tags.service';
 import type { RemoteCoverArtUrls } from './metadata.service';
 import { ensureHttps } from './metadata-helper';
+import type { CoverArtSearchResponse, CoverArtSearchResult } from './cover-art-search';
+import { COVER_ART_SEARCH_LIMIT } from './cover-art-search';
 
 interface LastfmImage {
   '#text': string;
@@ -27,6 +29,12 @@ interface LastfmErrorResponse {
 
 type LastfmResponse = LastfmSuccessResponse | LastfmErrorResponse;
 
+interface LastfmSearchResponse {
+  results: {
+    albummatches: { album: LastfmAlbum[] | LastfmAlbum };
+  };
+}
+
 /**
 Retrieves remote album artwork through the Last.fm API.
 */
@@ -36,6 +44,34 @@ export class LastfmMetadataService {
 
   readonly #LASTFM_API_KEY = '3a67934408152a2fc3f7216c022ec1df';
   readonly #API_URL = 'https://ws.audioscrobbler.com/2.0/';
+
+  async searchCoverPictures(artist: string, album: string): Promise<CoverArtSearchResponse> {
+    const url = this.#buildApiUrl('album.search', { album, limit: String(COVER_ART_SEARCH_LIMIT) });
+    const response = await firstValueFrom(this.#http.get<LastfmSearchResponse | LastfmErrorResponse>(url));
+    if ('error' in response) throw new Error(response.message);
+    const matches = response.results.albummatches.album;
+    const albums = Array.isArray(matches) ? matches : [matches];
+    const results: CoverArtSearchResult[] = [];
+    for (const [index, item] of albums.slice(0, COVER_ART_SEARCH_LIMIT).entries()) {
+      if (!item) continue;
+      const urls = this.#extractCoverUrls({ album: item });
+      if (!urls) continue;
+      results.push({
+        ...urls,
+        id: JSON.stringify([item.artist, item.name, index]),
+        source: 'Last.fm',
+        artist: item.artist,
+        album: item.name
+      });
+    }
+    return {
+      results: results.toSorted(
+        (a, b) =>
+          Number(b.artist.toLowerCase() === artist.toLowerCase()) -
+          Number(a.artist.toLowerCase() === artist.toLowerCase())
+      )
+    };
+  }
 
   /**
   Finds thumbnail and original cover URLs for an album described by its tags.
@@ -62,8 +98,8 @@ export class LastfmMetadataService {
   */
   async #fetchAlbumInfo(artist: string, album: string): Promise<LastfmResponse> {
     const url = this.#buildApiUrl('album.getinfo', {
-      artist: encodeURIComponent(artist),
-      album: encodeURIComponent(album)
+      artist,
+      album
     });
 
     return firstValueFrom(this.#http.get<LastfmResponse>(url));

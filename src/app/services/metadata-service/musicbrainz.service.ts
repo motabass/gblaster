@@ -1,9 +1,11 @@
 import { Service } from '@angular/core';
 import type { Id3Tags } from './id3-tags.service';
 import type { RemoteCoverArtUrls } from './metadata.service';
-import { CoverArtArchiveApi, MusicBrainzApi } from 'musicbrainz-api';
+import { CoverArtArchiveApi, CoverArtArchiveApiError, MusicBrainzApi } from 'musicbrainz-api';
 import { ensureHttps } from './metadata-helper';
 import { escapeLuceneQueryString } from './lucene-escape.helper';
+import type { CoverArtSearchResponse, CoverArtSearchResult } from './cover-art-search';
+import { COVER_ART_SEARCH_LIMIT } from './cover-art-search';
 
 /**
 Looks up release groups and cover art through MusicBrainz and Cover Art Archive.
@@ -17,6 +19,39 @@ export class MusicbrainzService {
   });
 
   readonly #coverArtArchiveApi = new CoverArtArchiveApi();
+
+  async searchCoverPictures(artist: string, album: string): Promise<CoverArtSearchResponse> {
+    const query = `release:${escapeLuceneQueryString(album)} AND artist:${escapeLuceneQueryString(artist)}`;
+    const data = await this.#musicBrainzApi.search('release-group', { query, limit: COVER_ART_SEARCH_LIMIT });
+    const results: CoverArtSearchResult[] = [];
+    let failed = 0;
+    const releases = (data['release-groups'] ?? []).slice(0, COVER_ART_SEARCH_LIMIT);
+    for (const release of releases) {
+      try {
+        const covers = await this.#coverArtArchiveApi.getReleaseGroupCovers(release.id);
+        const image = covers.images?.find((item) => item.front) ?? covers.images?.[0];
+        if (!image) continue;
+        results.push({
+          id: release.id,
+          source: 'MusicBrainz',
+          artist: release['artist-credit']?.map((credit) => credit.name + (credit.joinphrase ?? '')).join('') || artist,
+          album: release.title,
+          thumbUrl: ensureHttps(
+            image.thumbnails['500'] || image.thumbnails.large || image.thumbnails.small || image.image
+          ),
+          originalUrl: ensureHttps(image.image)
+        });
+      } catch (error) {
+        if (error instanceof CoverArtArchiveApiError && error.status === 404) continue;
+        console.warn(`Could not load artwork for MusicBrainz release group ${release.id}:`, error);
+        failed++;
+      }
+    }
+    return {
+      results,
+      ...(failed && { warning: `Could not load artwork for ${failed} matching album(s).` })
+    };
+  }
 
   /**
   Finds album cover URLs for the artist and album in the supplied tags.

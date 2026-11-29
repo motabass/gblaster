@@ -1,10 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MatButton } from '@angular/material/button';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { MatSelect } from '@angular/material/select';
 import { By } from '@angular/platform-browser';
 import { LibraryService } from '../library.service';
 import { Id3TagsService } from '../../services/metadata-service/id3-tags.service';
+import { LastfmMetadataService } from '../../services/metadata-service/lastfm-metadata.service';
+import { MusicbrainzService } from '../../services/metadata-service/musicbrainz.service';
 import { FileMetadataDialogComponent, metadataEntries } from './file-metadata-dialog.component';
 import {
   COMMON_ARRAY_FIELDS,
@@ -94,7 +97,7 @@ async function checkAdditionalPanels(
   headers: NodeListOf<HTMLElement>
 ) {
   const sections = [
-    { title: 'Pictures', path: 'common.picture[0].format', value: 'image/png' },
+    { title: 'Pictures', path: 'picture[0]', value: 'image/png' },
     { title: 'Format', path: 'format.tagTypes', value: 'ID3v2, ID3v1' },
     { title: 'Native tags', path: 'native.ID3[0].value', value: 'custom tag' }
   ];
@@ -103,15 +106,21 @@ async function checkAdditionalPanels(
   expect(headers[0].getAttribute('aria-expanded')).toBe('true');
   expect(fixture.nativeElement.textContent).not.toContain('Quality information');
   expect(fixture.nativeElement.textContent).not.toContain('Test warning');
-  for (const section of sections) expect(fixture.nativeElement.textContent).not.toContain(section.path);
+  expect([...headers].slice(1).map((header) => header.getAttribute('aria-expanded'))).toEqual([
+    'true',
+    'true',
+    'false'
+  ]);
+  expect(fixture.nativeElement.textContent).not.toContain('native.ID3[0].value');
   for (const [index, section] of sections.entries()) {
     const header = headers[index + 1];
     expect(header.textContent).toContain(section.title);
-    expect(header.getAttribute('aria-expanded')).toBe('false');
-    header.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    if (header.getAttribute('aria-expanded') === 'false') {
+      header.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
     expect(header.getAttribute('aria-expanded')).toBe('true');
     const panel = header.closest('mat-expansion-panel');
     expect(panel?.textContent).toContain(section.path);
@@ -133,9 +142,6 @@ async function checkAdditionalPanels(
     }
     for (const other of sections) {
       if (other !== section) expect(panel?.textContent).not.toContain(other.path);
-    }
-    for (const [otherIndex, otherHeader] of [...headers].slice(1).entries()) {
-      if (otherIndex !== index) expect(otherHeader.getAttribute('aria-expanded')).toBe('false');
     }
     header.click();
     fixture.detectChanges();
@@ -169,6 +175,8 @@ describe('FileMetadataDialogComponent', () => {
   let extractAllMetadata: ReturnType<typeof vi.fn>;
   let writeTags: ReturnType<typeof vi.fn>;
   let updateTrackAfterTagWrite: ReturnType<typeof vi.fn>;
+  let searchLastfm: ReturnType<typeof vi.fn>;
+  let searchMusicbrainz: ReturnType<typeof vi.fn>;
   let closeDialog: ReturnType<typeof vi.fn>;
   let fixture: ComponentFixture<FileMetadataDialogComponent>;
 
@@ -210,17 +218,21 @@ describe('FileMetadataDialogComponent', () => {
     expect(select.options.some((item) => item.value === key)).toBe(false);
   }
 
-  function editTitleAndSave(value: string): void {
+  function editTitleAndSave(): void {
     const title = inputFor('title');
-    title.value = value;
+    title.value = 'Updated title';
     title.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     fixture.nativeElement.querySelector(':scope mat-dialog-actions button:not([mat-dialog-close])').click();
   }
 
+  function saveButton(): HTMLButtonElement {
+    return fixture.nativeElement.querySelector(':scope mat-dialog-actions button:not([mat-dialog-close])');
+  }
+
   function expectInitialMetadataView(): void {
     expect(extractAllMetadata).toHaveBeenCalledWith(file);
-    expect(fixture.nativeElement.textContent).not.toContain('format.bitrate');
+    expect(fixture.nativeElement.textContent).toContain('format.bitrate');
     expect(scalarInputs()).toHaveLength(8);
     expect(inputFor('title').value).toBe('<title>');
     expect(inputFor('album').value).toBe('');
@@ -282,11 +294,11 @@ describe('FileMetadataDialogComponent', () => {
       fixture.detectChanges();
       expect(inputFor('title').value).toBe('<title>');
     });
-    editTitleAndSave('Updated title');
+    editTitleAndSave();
     return { handle, requestPermission };
   }
 
-  async function create(filePromise?: Promise<File>, fileHandle?: FileSystemFileHandle) {
+  async function create(filePromise?: Promise<File>, fileHandle?: FileSystemFileHandle, container = 'MPEG') {
     extractAllMetadata = vi.fn().mockResolvedValue({
       common: {
         title: '<title>',
@@ -301,10 +313,12 @@ describe('FileMetadataDialogComponent', () => {
         ]
       },
       native: { ID3: [{ id: 'TXXX', value: 'custom tag' }] },
-      format: { bitrate: 0, tagTypes: ['ID3v2', 'ID3v1'], trackInfo: [{ codecName: 'Hidden track info' }] },
+      format: { container, bitrate: 0, tagTypes: ['ID3v2', 'ID3v1'], trackInfo: [{ codecName: 'Hidden track info' }] },
       quality: { warnings: [{ message: 'Test warning' }] }
     });
     writeTags = vi.fn().mockResolvedValue(undefined);
+    searchLastfm = vi.fn().mockResolvedValue({ results: [] });
+    searchMusicbrainz = vi.fn().mockResolvedValue({ results: [] });
     updateTrackAfterTagWrite = vi.fn().mockResolvedValue({
       hash: 'updated-track',
       fileName: 'song.mp3',
@@ -325,6 +339,8 @@ describe('FileMetadataDialogComponent', () => {
         { provide: MAT_DIALOG_DATA, useValue: { track, file: filePromise } },
         { provide: MatDialogRef, useValue: { close: closeDialog } },
         { provide: Id3TagsService, useValue: { extractAllMetadata, writeTags } },
+        { provide: LastfmMetadataService, useValue: { searchCoverPictures: searchLastfm } },
+        { provide: MusicbrainzService, useValue: { searchCoverPictures: searchMusicbrainz } },
         { provide: LibraryService, useValue: { updateTrackAfterTagWrite } }
       ]
     }).compileComponents();
@@ -418,7 +434,7 @@ describe('FileMetadataDialogComponent', () => {
       expect(inputFor('year').value).toBe('2020');
       expect(inputFor('compilation').checked).toBe(false);
       expect(() => inputFor('mood')).toThrow('Missing input mood');
-      expect(fixture.nativeElement.textContent).not.toContain('Pictures');
+      expect(fixture.nativeElement.textContent).toContain('Pictures');
       expect(fixture.nativeElement.textContent).toContain('Format');
       expect(fixture.nativeElement.textContent).toContain('Native tags');
       expect(fixture.nativeElement.textContent).not.toContain('Quality information');
@@ -485,7 +501,23 @@ describe('FileMetadataDialogComponent', () => {
         expect(closeDialog).toHaveBeenCalledWith(expect.objectContaining({ hash: 'updated-track' }))
       );
       expect(requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' });
-      expect(writeTags).toHaveBeenCalledWith(file, handle, { title: 'Updated title' });
+      expect(writeTags).toHaveBeenCalledWith(
+        file,
+        handle,
+        {
+          title: 'Updated title',
+          year: 0,
+          compilation: true,
+          bpm: 123,
+          gapless: false,
+          genres: ['Rock'],
+          picture: [
+            { format: 'image/png', description: 'Front cover', data: new Uint8Array([1, 2, 3]) },
+            { format: 'image/jpeg', data: new Uint8Array([4, 5]) }
+          ]
+        },
+        true
+      );
       expect(updateTrackAfterTagWrite).toHaveBeenCalledOnce();
     });
 
@@ -496,8 +528,319 @@ describe('FileMetadataDialogComponent', () => {
         fixture.detectChanges();
         expect(fixture.nativeElement.textContent).toContain('Permission to write this file was not granted');
       });
+
       expect(writeTags).not.toHaveBeenCalled();
       expect(closeDialog).not.toHaveBeenCalled();
+    });
+
+    it('does not request ID3 replacement for FLAC', async () => {
+      const handle = { requestPermission: vi.fn().mockResolvedValue('granted') } as unknown as FileSystemFileHandle;
+      await create(Promise.resolve(file), handle, 'FLAC');
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(inputFor('title').value).toBe('<title>');
+      });
+      editTitleAndSave();
+      await vi.waitFor(() => expect(writeTags).toHaveBeenCalledWith(file, handle, { title: 'Updated title' }));
+    });
+
+    it.each(['MPEG', 'WAVE', 'ADTS/MPEG-4', 'FLAC'])(
+      'disables Save for unchanged %s tags and when edits are reverted',
+      async (container) => {
+        const requestPermission = vi.fn().mockResolvedValue('granted');
+        const handle = { requestPermission } as unknown as FileSystemFileHandle;
+        await create(Promise.resolve(file), handle, container);
+        await vi.waitFor(() => {
+          fixture.detectChanges();
+          expect(inputFor('title').value).toBe('<title>');
+        });
+        expect(saveButton().disabled).toBe(true);
+        saveButton().click();
+        expect(requestPermission).not.toHaveBeenCalled();
+        const title = inputFor('title');
+        title.value = 'Changed';
+        title.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        expect(saveButton().disabled).toBe(false);
+        title.value = '<title>';
+        title.dispatchEvent(new Event('input'));
+        fixture.detectChanges();
+        expect(saveButton().disabled).toBe(true);
+        expect(writeTags).not.toHaveBeenCalled();
+      }
+    );
+
+    it('tracks boolean and array edits and their reversions', async () => {
+      const handle = { requestPermission: vi.fn().mockResolvedValue('granted') } as unknown as FileSystemFileHandle;
+      await create(Promise.resolve(file), handle);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(inputFor('title').value).toBe('<title>');
+      });
+      inputFor('compilation').click();
+      fixture.detectChanges();
+      expect(saveButton().disabled).toBe(false);
+      inputFor('compilation').click();
+      fixture.detectChanges();
+      expect(saveButton().disabled).toBe(true);
+      fixture.nativeElement.querySelector('button[aria-label="Remove Rock from genres"]').click();
+      fixture.detectChanges();
+      expect(saveButton().disabled).toBe(false);
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('input[aria-label="Add genres"]');
+      input.value = 'Rock';
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }));
+      fixture.detectChanges();
+      expect(saveButton().disabled).toBe(true);
+    });
+  });
+
+  describe('picture editing', () => {
+    async function openPictures() {
+      await create(Promise.resolve(file), {
+        requestPermission: vi.fn().mockResolvedValue('granted')
+      } as unknown as FileSystemFileHandle);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(inputFor('title').value).toBe('<title>');
+      });
+    }
+
+    function search() {
+      const button = [...(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLElement>)].find(
+        (element) => element.textContent?.includes('Search for cover art')
+      );
+      button?.click();
+    }
+
+    it('enables Save for added or removed pictures and disables it when an added picture is removed', async () => {
+      await openPictures();
+      expect(saveButton().disabled).toBe(true);
+      for (const [key, value] of [
+        ['artist', 'Artist'],
+        ['album', 'Album']
+      ]) {
+        const input = inputFor(key);
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }
+      searchLastfm.mockResolvedValue({
+        results: [
+          {
+            id: 'one',
+            source: 'Last.fm',
+            artist: 'Artist',
+            album: 'Album',
+            thumbUrl: 'https://example.test/thumb',
+            originalUrl: 'https://example.test/image'
+          }
+        ]
+      });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          arrayBuffer: () => Promise.resolve(new Uint8Array([0xff, 0xd8, 0xff]).buffer)
+        })
+      );
+      search();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('button[aria-label^="Add cover"]')).not.toBeNull();
+      });
+      for (const key of ['artist', 'album']) {
+        const input = inputFor(key);
+        input.value = '';
+        input.dispatchEvent(new Event('input'));
+      }
+      fixture.detectChanges();
+      expect(saveButton().disabled).toBe(true);
+      fixture.nativeElement.querySelector('button[aria-label^="Add cover"]').click();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('button[aria-label^="Remove Cover from Last.fm"]')).not.toBeNull();
+      });
+      expect(saveButton().disabled).toBe(false);
+      fixture.nativeElement.querySelector('button[aria-label^="Remove Cover from Last.fm"]').click();
+      fixture.detectChanges();
+      expect(saveButton().disabled).toBe(true);
+      fixture.nativeElement.querySelector('button[aria-label="Remove picture[0]: Front cover"]').click();
+      fixture.detectChanges();
+      expect(saveButton().disabled).toBe(false);
+    });
+
+    it('ignores stale search results and reports provider failures independently', async () => {
+      await openPictures();
+      for (const [key, value] of [
+        ['artist', 'Artist'],
+        ['album', 'Album']
+      ]) {
+        const input = inputFor(key);
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }
+      const oldSearch = Promise.withResolvers<{ results: unknown[] }>();
+      searchMusicbrainz.mockReturnValueOnce(oldSearch.promise).mockResolvedValueOnce({ results: [] });
+      searchLastfm.mockRejectedValueOnce(new Error('Last.fm unavailable')).mockResolvedValueOnce({ results: [] });
+      const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        search();
+        await vi.waitFor(() => {
+          fixture.detectChanges();
+          expect(fixture.nativeElement.textContent).toContain('Last.fm unavailable');
+        });
+        search();
+        oldSearch.resolve({
+          results: [
+            {
+              id: 'old',
+              source: 'MusicBrainz',
+              artist: 'Old',
+              album: 'Stale album',
+              thumbUrl: 'https://example.test/old',
+              originalUrl: 'https://example.test/old'
+            }
+          ]
+        });
+        await oldSearch.promise;
+        await vi.waitFor(() => {
+          fixture.detectChanges();
+          expect(fixture.nativeElement.textContent).toContain('No artwork found.');
+          expect(fixture.nativeElement.textContent).not.toContain('Stale album');
+          expect(fixture.nativeElement.textContent).not.toContain('Last.fm unavailable');
+        });
+      } finally {
+        log.mockRestore();
+      }
+    });
+
+    it('searches with edited tags, adds a downloaded image and removes only the selected picture', async () => {
+      await openPictures();
+      for (const [key, value] of [
+        ['artist', 'A & B'],
+        ['album', 'New Album']
+      ]) {
+        const input = inputFor(key);
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }
+      const result = {
+        id: 'release-1',
+        source: 'MusicBrainz',
+        artist: 'A & B',
+        album: 'New Album',
+        thumbUrl: 'https://example.test/thumb',
+        originalUrl: 'https://example.test/cover'
+      };
+      searchMusicbrainz.mockResolvedValue({ results: [result] });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          arrayBuffer: () => Promise.resolve(new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]).buffer)
+        })
+      );
+      search();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(searchMusicbrainz).toHaveBeenCalledWith('A & B', 'New Album');
+        expect(searchLastfm).toHaveBeenCalledWith('A & B', 'New Album');
+        expect(fixture.nativeElement.textContent).toContain('Add picture');
+      });
+      const add: HTMLElement = fixture.nativeElement.querySelector('button[aria-label^="Add cover"]');
+      add.click();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('Cover from MusicBrainz');
+      });
+      const remove: HTMLElement = fixture.nativeElement.querySelector(
+        'button[aria-label="Remove picture[0]: Front cover"]'
+      );
+      const searchButton = [...(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLElement>)].find(
+        (button) => button.textContent?.includes('Search for cover art')
+      );
+      if (!searchButton) throw new Error('Missing artwork search button');
+      const debugButton = fixture.debugElement
+        .queryAll(By.directive(MatButton))
+        .find((element) => element.nativeElement === searchButton);
+      if (!debugButton) throw new Error('Missing artwork search button directive');
+      const focus = vi.spyOn(debugButton.injector.get(MatButton), 'focus');
+      remove.click();
+      expect(focus).toHaveBeenCalledOnce();
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector(':scope mat-dialog-actions button:not([mat-dialog-close])').click();
+      await vi.waitFor(() => expect(writeTags).toHaveBeenCalledOnce());
+      const patch = writeTags.mock.calls[0][2];
+      expect(patch.artist).toBe('A & B');
+      expect(patch.album).toBe('New Album');
+      expect(patch.picture).toEqual([
+        { format: 'image/jpeg', data: new Uint8Array([4, 5]) },
+        {
+          format: 'image/png',
+          data: new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+          type: 'Cover (front)',
+          description: 'A & B - New Album'
+        }
+      ]);
+    });
+
+    it('clears pictures and retains all other common tags when saving an ID3 rewrite', async () => {
+      await openPictures();
+      for (const button of fixture.nativeElement.querySelectorAll('button[aria-label^="Remove picture"]'))
+        button.click();
+      fixture.detectChanges();
+      fixture.nativeElement.querySelector(':scope mat-dialog-actions button:not([mat-dialog-close])').click();
+      await vi.waitFor(() => expect(writeTags).toHaveBeenCalledOnce());
+      expect(writeTags.mock.calls[0][2]).toEqual({
+        title: '<title>',
+        year: 0,
+        compilation: true,
+        bpm: 123,
+        gapless: false,
+        genres: ['Rock'],
+        picture: []
+      });
+      expect(writeTags.mock.calls[0][3]).toBe(true);
+      expect(fixture.nativeElement.textContent).not.toContain('Replace ID3 tags and save');
+    });
+
+    it('rejects invalid images without changing the saved pictures', async () => {
+      await openPictures();
+      for (const [key, value] of [
+        ['artist', 'Artist'],
+        ['album', 'Album']
+      ]) {
+        const input = inputFor(key);
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      }
+      searchLastfm.mockResolvedValue({
+        results: [
+          {
+            id: '1',
+            source: 'Last.fm',
+            artist: 'Artist',
+            album: 'Album',
+            thumbUrl: 'https://example.test/thumb',
+            originalUrl: 'https://example.test/cover'
+          }
+        ]
+      });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({ ok: true, arrayBuffer: () => Promise.resolve(new Uint8Array([0]).buffer) })
+      );
+      search();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.querySelector('button[aria-label^="Add cover"]')).not.toBeNull();
+      });
+      fixture.nativeElement.querySelector('button[aria-label^="Add cover"]').click();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(fixture.nativeElement.textContent).toContain('not a supported PNG or JPEG');
+      });
+      expect(fixture.nativeElement.querySelectorAll('button[aria-label^="Remove picture"]')).toHaveLength(2);
     });
   });
 });

@@ -1,5 +1,4 @@
 import { updateBuffer } from 'music-metadata';
-import { Id3TagsService } from './id3-tags.service';
 
 vi.mock('music-metadata', () => ({
   updateBuffer: vi.fn()
@@ -64,9 +63,14 @@ class MockWorker {
 }
 
 describe('Id3TagsService', () => {
-  const mockedUpdateBuffer = vi.mocked(updateBuffer);
+  let mockedUpdateBuffer = vi.mocked(updateBuffer);
+  let id3TagsServiceConstructor: typeof import('./id3-tags.service').Id3TagsService;
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    vi.resetModules();
+    const metadata = await import('music-metadata');
+    mockedUpdateBuffer = vi.mocked(metadata.updateBuffer);
+    ({ Id3TagsService: id3TagsServiceConstructor } = await import('./id3-tags.service'));
     MockWorker.instances.length = 0;
     mockedUpdateBuffer.mockReset();
     vi.stubGlobal('Worker', MockWorker);
@@ -77,7 +81,7 @@ describe('Id3TagsService', () => {
   });
 
   it('keeps projected and full requests separate and resolves concurrent requests out of order', async () => {
-    const service = new Id3TagsService();
+    const service = new id3TagsServiceConstructor();
     const file = new File(['audio'], 'song.mp3');
     const tagsPromise = service.extractTags(file);
     const metadataPromise = service.extractAllMetadata(file);
@@ -102,7 +106,7 @@ describe('Id3TagsService', () => {
   });
 
   it('rejects missing worker results', async () => {
-    const service = new Id3TagsService();
+    const service = new id3TagsServiceConstructor();
     const file = new File(['audio'], 'bad.mp3');
     const worker = MockWorker.instances[0];
     const missing = service.extractAllMetadata(file);
@@ -113,7 +117,7 @@ describe('Id3TagsService', () => {
   });
 
   it('propagates errors returned by the worker', async () => {
-    const service = new Id3TagsService();
+    const service = new id3TagsServiceConstructor();
     const request = service.extractAllMetadata(new File(['audio'], 'bad.mp3'));
     MockWorker.instances[0].respondError(0, 'Invalid audio');
     await expect(request).rejects.toThrow('Invalid audio');
@@ -124,7 +128,7 @@ describe('Id3TagsService', () => {
     vi.useFakeTimers();
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
-      const service = new Id3TagsService();
+      const service = new id3TagsServiceConstructor();
       const file = new File(['audio'], 'song.mp3');
       const timeout = service.extractTags(file, 100);
       const timeoutAssertion = expect(timeout).rejects.toThrow('Metadata extraction timed out');
@@ -142,7 +146,7 @@ describe('Id3TagsService', () => {
   });
 
   it('rejects outstanding and subsequent requests when destroyed', async () => {
-    const service = new Id3TagsService();
+    const service = new id3TagsServiceConstructor();
     const file = new File(['audio'], 'song.mp3');
     const pending = service.extractTags(file);
     service.ngOnDestroy();
@@ -156,7 +160,7 @@ describe('Id3TagsService', () => {
   it('rejects pending and future requests on a message deserialization failure', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
-      const service = new Id3TagsService();
+      const service = new id3TagsServiceConstructor();
       const file = new File(['audio'], 'song.mp3');
       const pending = service.extractTags(file);
       MockWorker.instances[0].failMessage();
@@ -169,7 +173,7 @@ describe('Id3TagsService', () => {
   });
 
   it('writes the updated audio buffer to the selected file handle', async () => {
-    const service = new Id3TagsService();
+    const service = new id3TagsServiceConstructor();
     const file = new File(['audio'], 'song.mp3');
     const updatedBuffer = new Uint8Array([1, 2, 3]);
     mockedUpdateBuffer.mockResolvedValue(updatedBuffer);
@@ -185,7 +189,7 @@ describe('Id3TagsService', () => {
 
     await service.writeTags(file, handle, patch);
 
-    expect(mockedUpdateBuffer).toHaveBeenCalledWith(file, patch);
+    expect(mockedUpdateBuffer).toHaveBeenCalledWith(file, patch, undefined);
     expect(handle.createWritable).toHaveBeenCalledOnce();
     expect(writable.write).toHaveBeenCalledWith(updatedBuffer);
     expect(writable.close).toHaveBeenCalledOnce();
@@ -194,7 +198,7 @@ describe('Id3TagsService', () => {
   });
 
   it('aborts the writable file when the write fails', async () => {
-    const service = new Id3TagsService();
+    const service = new id3TagsServiceConstructor();
     mockedUpdateBuffer.mockResolvedValue(new Uint8Array([1]));
     const failure = new Error('disk full');
     const writable = {
@@ -212,6 +216,19 @@ describe('Id3TagsService', () => {
 
     expect(writable.abort).toHaveBeenCalledOnce();
     expect(writable.close).not.toHaveBeenCalled();
+    service.ngOnDestroy();
+  });
+
+  it('passes the replacement option when writing ID3 tags', async () => {
+    const service = new id3TagsServiceConstructor();
+    mockedUpdateBuffer.mockResolvedValue(new Uint8Array([1]));
+    const writable = { write: vi.fn(), close: vi.fn(), abort: vi.fn() };
+    const handle = { createWritable: vi.fn().mockResolvedValue(writable) } as unknown as FileSystemFileHandle;
+    const file = new File(['audio'], 'old.mp3');
+    const patch = { title: 'New' };
+    await service.writeTags(file, handle, patch, true);
+    expect(mockedUpdateBuffer).toHaveBeenLastCalledWith(file, patch, { replaceId3: true });
+    expect(writable.write).toHaveBeenCalledOnce();
     service.ngOnDestroy();
   });
 });

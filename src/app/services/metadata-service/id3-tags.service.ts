@@ -69,8 +69,8 @@ export class Id3TagsService implements OnDestroy {
   /**
   Writes an edited common-tag patch back to the original file handle.
   */
-  async writeTags(file: File, handle: FileSystemFileHandle, patch: TagPatch): Promise<void> {
-    const updatedBuffer = await updateBuffer(file, patch, { replaceId3: true, stripFlacId3: true });
+  async writeTags(file: File, handle: FileSystemFileHandle, patch: TagPatch, replaceId3 = false): Promise<void> {
+    const updatedBuffer = await updateBuffer(file, patch, replaceId3 ? { replaceId3: true } : undefined);
     const fileBuffer = new Uint8Array(new ArrayBuffer(updatedBuffer.byteLength));
     fileBuffer.set(updatedBuffer);
     const writable = await handle.createWritable();

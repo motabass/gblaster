@@ -1,5 +1,5 @@
 import { commonMetadataFormModel } from './common-metadata-fields';
-import { commonMetadataTagPatch } from './common-metadata-tag-patch';
+import { commonMetadataReplacementPatch, commonMetadataTagPatch } from './common-metadata-tag-patch';
 
 function findField<T extends { key: string }>(fields: T[], key: string): T {
   const field = fields.find((candidate) => candidate.key === key);
@@ -43,6 +43,32 @@ describe('commonMetadataTagPatch', () => {
       year: null,
       genres: null
     });
+
     expect(commonMetadataTagPatch(commonMetadataFormModel({}), {})).toEqual({});
+  });
+});
+
+describe('commonMetadataReplacementPatch', () => {
+  it('includes unchanged structured and scalar tags and applies edits and removals', () => {
+    const original = {
+      title: 'Original',
+      artist: 'Artist',
+      date: '2020-05-01',
+      year: 2020,
+      genres: ['Rock'],
+      comments: [{ text: 'Comment', language: 'eng' }],
+      picture: [{ format: 'image/png', data: new Uint8Array([1]) }]
+    };
+    const model = commonMetadataFormModel(original);
+    findField(model.text, 'title').value = 'New';
+    findField(model.number, 'year').value = 2024;
+    findField(model.arrays, 'genres').value = [];
+    expect(commonMetadataReplacementPatch(model, original)).toEqual({
+      ...original,
+      title: 'New',
+      year: 2024,
+      date: '2024',
+      genres: null
+    });
   });
 });
