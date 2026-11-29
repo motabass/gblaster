@@ -1,38 +1,25 @@
 {
   "name": "gblaster",
   "$schema": "./node_modules/nx/schemas/project-schema.json",
+  "includedScripts": [],
   "projectType": "application",
-  "sourceRoot": "src",
   "prefix": "",
-  "tags": ["app", "angular"],
-  "generators": {
-    "@nx/angular:component": {
-      "style": "scss"
-    }
-  },
+  "sourceRoot": "./src",
+  "tags": [],
   "targets": {
-    "lint": {
-      "options": {
-        "command": "eslint src e2e"
-      }
-    },
     "build": {
       "executor": "@angular/build:application",
-      "outputs": ["{options.outputPath.base}"],
+      "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
       "options": {
+        "outputPath": "dist/gblaster",
+        "browser": "src/main.ts",
         "allowedCommonJsDependencies": ["debug", "ieee754", "spark-md5", "jsontoxml"],
-        "outputPath": {
-          "base": "dist/gblaster",
-          "browser": ""
-        },
-        "index": "src/index.html",
         "polyfills": [],
         "tsConfig": "tsconfig.app.json",
         "inlineStyleLanguage": "scss",
         "assets": ["src/assets", "src/manifest.webmanifest"],
         "styles": ["src/styles/theme.scss", "src/styles/styles.scss"],
-        "scripts": [],
         "webWorkerTsConfig": "tsconfig.worker.json",
         "browser": "src/main.ts"
       },
@@ -83,24 +70,24 @@
         }
       }
     },
+    "test": {
+      "executor": "@angular/build:unit-test",
+      "options": {
+        "watch": false
+      }
+    },
     "serve-static": {
       "executor": "@nx/web:file-server",
+      "continuous": true,
+      "readyWhen": {
+        "signal": true
+      },
+      "dependsOn": ["build"],
       "options": {
         "buildTarget": "gblaster:build",
         "port": 4200,
         "staticFilePath": "dist/gblaster",
         "spa": true
-      },
-      "readyWhen": {
-        "signal": true
-      },
-      "dependsOn": ["build"]
-    },
-    "test": {
-      "executor": "@angular/build:unit-test",
-      "options": {
-        "tsConfig": "tsconfig.spec.json",
-        "buildTarget": "gblaster:build"
       }
     },
     "stylelint": {
@@ -114,8 +101,7 @@
     "lint-interactive": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "pnpm exec eslint-interactive .",
-        "cwd": "."
+        "command": "pnpm exec eslint-interactive ."
       }
     }
   }
