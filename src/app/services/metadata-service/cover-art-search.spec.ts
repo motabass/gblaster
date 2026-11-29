@@ -49,7 +49,7 @@ describe('cover art provider search', () => {
         .mockResolvedValueOnce({ images: [] });
       const service = new MusicbrainzMetadataService();
       const response = await service.searchCoverPictures('Artist', 'Album');
-      expect(mocks.search).toHaveBeenCalledWith('release-group', expect.objectContaining({ limit: 10 }));
+      expect(mocks.search).toHaveBeenCalledWith('release-group', expect.objectContaining({ limit: 3 }));
       expect(response.results).toEqual([
         {
           id: 'one',
@@ -84,7 +84,7 @@ describe('cover art provider search', () => {
     const response = await service.searchCoverPictures('Artist', 'A & B');
     const url = new URL(get.mock.calls[0][0]);
     expect(url.searchParams.get('album')).toBe('A & B');
-    expect(url.searchParams.get('limit')).toBe('10');
+    expect(url.searchParams.get('limit')).toBe('3');
     expect(response.results.map((result) => result.artist)).toEqual(['Artist', 'Other']);
     expect(response.results[0].originalUrl).toBe('https://example.test/one.jpg');
   });
