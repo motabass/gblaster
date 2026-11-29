@@ -1,12 +1,12 @@
-import type { Id3CoverPicture, Id3Tags, TagsWorkerRequest } from './id3-tags.service';
+import type { FullMetadataWorkerRequest, Id3CoverPicture, Id3Tags, TagsWorkerRequest } from './id3-tags.service';
 import { parseBlob } from 'music-metadata';
 
 /**
 Handles a tag-extraction request sent from the application thread.
 @param event Worker message containing the request ID and audio file.
 */
-async function handleMessage(event: MessageEvent<TagsWorkerRequest>): Promise<void> {
-  const { id, file } = event.data;
+async function handleMessage(event: MessageEvent<TagsWorkerRequest | FullMetadataWorkerRequest>): Promise<void> {
+  const { id, file, mode } = event.data;
 
   if (!id || !file) {
     postMessage({
@@ -17,6 +17,16 @@ async function handleMessage(event: MessageEvent<TagsWorkerRequest>): Promise<vo
   }
 
   try {
+    if (mode === 'full') {
+      const { common, native, format, quality } = await parseBlob(file, {
+        duration: true,
+        includeChapters: true,
+        skipPostHeaders: false,
+        skipCovers: false
+      });
+      postMessage({ id, metadata: { common: { ...common }, native, format, quality } });
+      return;
+    }
     const tags = await extractTags(file);
     postMessage({ id, tags });
   } catch (error) {
@@ -28,7 +38,7 @@ async function handleMessage(event: MessageEvent<TagsWorkerRequest>): Promise<vo
   }
 }
 
-addEventListener('message', (event: MessageEvent<TagsWorkerRequest>) => {
+addEventListener('message', (event: MessageEvent<TagsWorkerRequest | FullMetadataWorkerRequest>) => {
   void handleMessage(event).catch((error: unknown) => {
     console.error('Unexpected metadata worker error:', error);
   });

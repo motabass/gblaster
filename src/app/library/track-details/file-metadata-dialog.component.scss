@@ -1,0 +1,59 @@
+mat-dialog-content {
+  --mat-dialog-supporting-text-color: light-dark(#1a1a1a, #fff);
+
+  background-color: light-dark(#fff, #212121);
+}
+
+button[mat-dialog-close] {
+  --mat-text-button-label-text-color: light-dark(#1a1a1a, #fff);
+
+  background-color: light-dark(#fff, #212121);
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.metadata-list {
+  margin: 0;
+}
+
+mat-expansion-panel {
+  --mat-expansion-container-background-color: light-dark(#fff, #212121);
+  --mat-expansion-container-text-color: light-dark(#1a1a1a, #fff);
+  --mat-expansion-header-text-color: light-dark(#1a1a1a, #fff);
+  --mat-expansion-header-indicator-color: light-dark(#1a1a1a, #fff);
+
+  margin-block: 1rem;
+}
+
+.metadata-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 1rem;
+  padding-block: 0.4rem;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+dt,
+dd {
+  overflow-wrap: anywhere;
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+@media (width <= 500px) {
+  .metadata-entry {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+}

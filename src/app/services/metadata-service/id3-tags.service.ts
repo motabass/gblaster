@@ -1,6 +1,10 @@
 import type { OnDestroy } from '@angular/core';
 import { Service } from '@angular/core';
-import type { IFormat } from 'music-metadata';
+import type { IAudioMetadata, IFormat } from 'music-metadata';
+
+export type FullFileMetadata = Pick<IAudioMetadata, 'native' | 'format' | 'quality'> & {
+  common: Omit<IAudioMetadata['common'], 'getArtist' | 'getArtists'>;
+};
 
 export interface Id3Tags {
   picture?: Id3CoverPicture;
@@ -20,11 +24,19 @@ export interface Id3CoverPicture {
 export interface TagsWorkerRequest {
   id: string;
   file: File;
+  mode?: 'tags';
+}
+
+export interface FullMetadataWorkerRequest {
+  id: string;
+  file: File;
+  mode: 'full';
 }
 
 export interface TagsWorkerResponse {
   id: string;
   tags?: Id3Tags;
+  metadata?: FullFileMetadata;
   error?: string;
 }
 
@@ -35,7 +47,10 @@ Extracts ID3 tags in a worker and resolves requests by their generated IDs.
 export class Id3TagsService implements OnDestroy {
   readonly #worker: Worker;
   #nextId = 0;
-  readonly #pendingRequests = new Map<string, { resolve: (tags?: Id3Tags) => void; reject: (error: Error) => void }>();
+  readonly #pendingRequests = new Map<
+    string,
+    { resolve: (response: TagsWorkerResponse) => void; reject: (error: Error) => void }
+  >();
 
   /**
   Creates the metadata worker and registers its message and error handlers.
@@ -53,14 +68,30 @@ export class Id3TagsService implements OnDestroy {
   @param file Audio file whose tags should be extracted.
   @param timeoutMs Maximum time to wait for extraction, in milliseconds.
   */
-  extractTags(file: File, timeoutMs = 30_000): Promise<Id3Tags | undefined> {
+  async extractTags(file: File, timeoutMs = 30_000): Promise<Id3Tags | undefined> {
+    const response = await this.#request(file, 'tags', timeoutMs);
+    return response.tags;
+  }
+
+  /**
+  Reads all file metadata without consulting or updating the library cache.
+  */
+  async extractAllMetadata(file: File, timeoutMs = 30_000): Promise<FullFileMetadata> {
+    const response = await this.#request(file, 'full', timeoutMs);
+    if (!response.metadata) {
+      throw new Error('Metadata worker returned no metadata');
+    }
+    return response.metadata;
+  }
+
+  #request(file: File, mode: 'tags' | 'full', timeoutMs: number): Promise<TagsWorkerResponse> {
     if (!this.#worker) {
       return Promise.reject(new Error('Metadata worker is not available'));
     }
 
     const id = `id-${this.#nextId++}`;
 
-    return new Promise<Id3Tags | undefined>((resolve, reject) => {
+    return new Promise<TagsWorkerResponse>((resolve, reject) => {
       // Set timeout to avoid hanging promises
       const timeoutId = setTimeout(() => {
         this.#pendingRequests.delete(id);
@@ -68,9 +99,9 @@ export class Id3TagsService implements OnDestroy {
       }, timeoutMs);
 
       this.#pendingRequests.set(id, {
-        resolve: (tags) => {
+        resolve: (response) => {
           clearTimeout(timeoutId);
-          resolve(tags);
+          resolve(response);
         },
         reject: (error) => {
           clearTimeout(timeoutId);
@@ -78,7 +109,13 @@ export class Id3TagsService implements OnDestroy {
         }
       });
 
-      this.#worker.postMessage({ id, file });
+      try {
+        this.#worker.postMessage({ id, file, mode });
+      } catch (error) {
+        this.#pendingRequests.delete(id);
+        clearTimeout(timeoutId);
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
     });
   }
 
@@ -86,7 +123,7 @@ export class Id3TagsService implements OnDestroy {
   Resolves or rejects the pending request identified by a worker response.
   */
   #handleMessage = (event: MessageEvent<TagsWorkerResponse>): void => {
-    const { id, tags, error } = event.data;
+    const { id, error } = event.data;
     const request = this.#pendingRequests.get(id);
 
     if (!request) {
@@ -98,7 +135,7 @@ export class Id3TagsService implements OnDestroy {
     if (error) {
       request.reject(new Error(error));
     } else {
-      request.resolve(tags);
+      request.resolve(event.data);
     }
   };
 

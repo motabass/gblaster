@@ -6,6 +6,15 @@
     {{ metadata?.title || metadata?.fileName }}
   </h1>
   <p class="track-artist">{{ metadata?.artist }}</p>
+  @if (metadata) {
+    <button
+      matButton="filled"
+      type="button"
+      (click)="openFileMetadata()"
+    >
+      Show file metadata
+    </button>
+  }
   <div class="flex column metadata-info">
     @if (metadata?.album) {
       <span>

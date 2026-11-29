@@ -1,0 +1,51 @@
+<h2 matDialogTitle>File metadata: {{ data.fileName }}</h2>
+<mat-dialog-content tabindex="0">
+  @if (loading()) {
+    <div
+      class="loading"
+      role="status"
+    >
+      <mat-spinner diameter="32" />
+      <span>Reading file metadata...</span>
+    </div>
+  } @else if (error(); as message) {
+    <p role="alert">Could not read file metadata: {{ message }}</p>
+  } @else if (entries().length) {
+    <dl class="metadata-list">
+      @for (entry of visibleEntries(); track $index) {
+        <div class="metadata-entry">
+          <dt>{{ entry.path }}</dt>
+          <dd>{{ entry.value }}</dd>
+        </div>
+      }
+    </dl>
+    @if (additionalEntries().length) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Format, native tags and quality information</mat-panel-title>
+        </mat-expansion-panel-header>
+        <ng-template matExpansionPanelContent>
+          <dl class="metadata-list">
+            @for (entry of additionalEntries(); track $index) {
+              <div class="metadata-entry">
+                <dt>{{ entry.path }}</dt>
+                <dd>{{ entry.value }}</dd>
+              </div>
+            }
+          </dl>
+        </ng-template>
+      </mat-expansion-panel>
+    }
+  } @else {
+    <p>No metadata was found in this file.</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button
+    matButton
+    type="button"
+    mat-dialog-close
+  >
+    Close
+  </button>
+</mat-dialog-actions>
