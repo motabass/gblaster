@@ -1,7 +1,7 @@
 import type { OnDestroy } from '@angular/core';
 import { Directive, effect, ElementRef, inject, input } from '@angular/core';
 import type { FrequencyBarsConfig, OsciloscopeConfig } from '../../player/visualizer/visualizer.component';
-import type { VisualizerMode } from './visuals.service';
+import type { VisualizerMode } from '../../player/visualizer/visualizer.service';
 import type { VisualizerOptions, VisualsWorker } from './visuals.worker';
 import { transfer } from 'comlink';
 import { AudioService } from '../../services/audio/audio.service';

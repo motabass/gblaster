@@ -1,5 +1,4 @@
-import { getNextVisualizerMode } from './visuals-helper';
-import type { VisualizerMode } from './visuals.service';
+import { getNextVisualizerMode, type VisualizerMode } from './visualizer.service';
 
 describe('getNextVisualizerMode', () => {
   it('should cycle from off to bars', () => {

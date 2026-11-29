@@ -14,10 +14,6 @@ async function extractAllMetadata(file: File): Promise<FullFileMetadata> {
   return { common: { ...common }, native, format };
 }
 
-const mediaTagsWorker = { extractTags, extractAllMetadata };
-export type MediaTagsWorker = typeof mediaTagsWorker;
-expose(mediaTagsWorker);
-
 /**
 Extracts common tags and embedded cover art from an audio file.
 @param file Audio file to inspect.
@@ -52,3 +48,7 @@ async function extractTags(file: File): Promise<MediaTags | undefined> {
     return undefined;
   }
 }
+
+const mediaTagsWorker = { extractTags, extractAllMetadata };
+export type MediaTagsWorker = typeof mediaTagsWorker;
+expose(mediaTagsWorker);

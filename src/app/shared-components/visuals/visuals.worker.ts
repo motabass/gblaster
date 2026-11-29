@@ -1,5 +1,5 @@
 /* eslint-disable unicorn/no-top-level-assignment-in-function */
-import type { VisualizerMode } from './visuals.service';
+import type { VisualizerMode } from '../../player/visualizer/visualizer.service';
 import { expose, transfer } from 'comlink';
 
 export interface BaseVisualizerOptions {

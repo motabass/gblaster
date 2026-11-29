@@ -1,7 +1,7 @@
 import type { OnDestroy, OnInit } from '@angular/core';
 import { Component, computed, inject, signal } from '@angular/core';
 import { LocalStorageService } from 'ngx-webstorage';
-import { VisualsService } from '../../shared-components/visuals/visuals.service';
+import { VisualizerService } from './visualizer.service';
 import { gamepadButtons, GamepadService } from '../../services/gamepad.service';
 import { AudioService } from '../../services/audio/audio.service';
 import { VisualsDirective } from '../../shared-components/visuals/visuals.directive';
@@ -37,7 +37,7 @@ export class VisualizerComponent implements OnInit, OnDestroy {
   readonly #gamepadService = inject(GamepadService, { optional: true });
   readonly #playerService = inject(PlayerService);
   readonly #localStorageService = inject(LocalStorageService);
-  protected readonly visualsService = inject(VisualsService);
+  protected readonly visualsService = inject(VisualizerService);
   protected readonly audioService = inject(AudioService);
 
   protected readonly FFT_OPTIONS: FftSize[] = [32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16_384, 32_768];
