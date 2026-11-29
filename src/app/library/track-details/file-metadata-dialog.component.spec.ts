@@ -90,7 +90,7 @@ async function checkAdditionalPanels(
   headers: NodeListOf<HTMLElement>
 ) {
   const sections = [
-    { title: 'Additional common information', path: 'common.picture[0].format', value: 'Uint8Array (3 bytes)' },
+    { title: 'Coverart', path: 'common.picture[0].format', value: 'Uint8Array (3 bytes)' },
     { title: 'Format information', path: 'format.tagTypes', value: 'ID3v2, ID3v1' },
     { title: 'Native information', path: 'native.ID3[0].value', value: 'custom tag' }
   ];
@@ -115,6 +115,16 @@ async function checkAdditionalPanels(
     expect(panel?.textContent).not.toContain('Hidden track info');
     expect(panel?.textContent).not.toContain('quality.warnings');
     expect(panel?.textContent).not.toContain('Test warning');
+    if (section.title === 'Coverart') {
+      const images = panel?.querySelectorAll('img');
+      expect(images).toHaveLength(2);
+      expect(images?.[0].getAttribute('alt')).toBe('Cover art 1: Front cover');
+      expect(images?.[1].getAttribute('alt')).toBe('Cover art 2');
+      images?.[0].dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+      expect(panel?.textContent).toContain('Could not display Cover art 1: Front cover.');
+      expect(panel?.querySelectorAll('img')).toHaveLength(1);
+    }
     for (const other of sections) {
       if (other !== section) expect(panel?.textContent).not.toContain(other.path);
     }
@@ -127,10 +137,37 @@ async function checkAdditionalPanels(
   }
 }
 
+function mockImageUrls(): void {
+  const originalUrl = URL;
+  let nextUrl = 0;
+  vi.stubGlobal(
+    'URL',
+    class extends originalUrl {
+      static override readonly createObjectURL = vi.fn(() => `blob:test-${nextUrl++}`);
+      static override readonly revokeObjectURL = vi.fn();
+    }
+  );
+}
+
+function verifyAndReleaseImages(fixture: ComponentFixture<FileMetadataDialogComponent>): void {
+  expect(URL.createObjectURL).toHaveBeenCalledTimes(2);
+  expect(URL.createObjectURL).toHaveBeenCalledWith(expect.objectContaining({ type: 'image/png', size: 3 }));
+  fixture.destroy();
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test-0');
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:test-1');
+}
+
 describe('FileMetadataDialogComponent', () => {
   const file = new File(['audio'], 'song.mp3');
   let extractAllMetadata: ReturnType<typeof vi.fn>;
   let fixture: ComponentFixture<FileMetadataDialogComponent>;
+
+  beforeEach(mockImageUrls);
+
+  afterEach(() => {
+    fixture?.destroy();
+    vi.unstubAllGlobals();
+  });
 
   function scalarInputs(): HTMLInputElement[] {
     return [
@@ -158,7 +195,10 @@ describe('FileMetadataDialogComponent', () => {
         bpm: 123,
         gapless: false,
         genres: ['Rock'],
-        picture: [{ format: 'image/png', data: new Uint8Array([1, 2, 3]) }]
+        picture: [
+          { format: 'image/png', description: 'Front cover', data: new Uint8Array([1, 2, 3]) },
+          { format: 'image/jpeg', data: new Uint8Array([4, 5]) }
+        ]
       },
       native: { ID3: [{ id: 'TXXX', value: 'custom tag' }] },
       format: { bitrate: 0, tagTypes: ['ID3v2', 'ID3v1'], trackInfo: [{ codecName: 'Hidden track info' }] },
@@ -229,6 +269,21 @@ describe('FileMetadataDialogComponent', () => {
     expect(podcast.checked).toBe(true);
 
     await checkAdditionalPanels(fixture, headers);
+    verifyAndReleaseImages(fixture);
+  });
+
+  it('does not create image URLs after the dialog is destroyed while reading metadata', async () => {
+    const { promise, resolve } = Promise.withResolvers<unknown>();
+    const filePromise = Promise.withResolvers<File>();
+    await create(filePromise.promise);
+    extractAllMetadata.mockReturnValue(promise);
+    filePromise.resolve(file);
+    await vi.waitFor(() => expect(extractAllMetadata).toHaveBeenCalled());
+    fixture.destroy();
+    resolve({ common: { picture: [{ format: 'image/png', data: new Uint8Array([1]) }] } });
+    await promise;
+    await Promise.resolve();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
   });
 
   it('edits the signal form without changing the parsed metadata or retaining edits on reopen', async () => {
@@ -267,7 +322,7 @@ describe('FileMetadataDialogComponent', () => {
     });
     expect(inputFor('year').value).toBe('2020');
     expect(inputFor('compilation').checked).toBe(false);
-    expect(fixture.nativeElement.textContent).not.toContain('Additional common information');
+    expect(fixture.nativeElement.textContent).not.toContain('Coverart');
     expect(fixture.nativeElement.textContent).toContain('Format information');
     expect(fixture.nativeElement.textContent).toContain('Native information');
     expect(fixture.nativeElement.textContent).not.toContain('Quality information');

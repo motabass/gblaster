@@ -97,6 +97,20 @@
           <mat-panel-title>{{ section.title }}</mat-panel-title>
         </mat-expansion-panel-header>
         <ng-template matExpansionPanelContent>
+          @for (image of section.images ?? []; track image.url) {
+            <figure class="cover-image">
+              @if (failedImages().has(image.url)) {
+                <p role="status">Could not display {{ image.alt }}.</p>
+              } @else {
+                <img
+                  [src]="image.url"
+                  [alt]="image.alt"
+                  (error)="markImageFailed(image.url)"
+                />
+              }
+              <figcaption>{{ image.alt }}</figcaption>
+            </figure>
+          }
           <dl class="metadata-list">
             @for (entry of section.entries; track $index) {
               <div class="metadata-entry">

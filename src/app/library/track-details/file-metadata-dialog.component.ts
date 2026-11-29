@@ -1,5 +1,5 @@
 import type { OnInit } from '@angular/core';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
@@ -32,6 +32,11 @@ export interface FileMetadataDialogData {
 export interface MetadataEntry {
   path: string;
   value: string;
+}
+
+interface CoverImage {
+  url: string;
+  alt: string;
 }
 
 function scalarMetadataValue(value: unknown): string | undefined {
@@ -113,16 +118,31 @@ Shows metadata freshly read from the selected file.
 export class FileMetadataDialogComponent implements OnInit {
   protected readonly data = inject<FileMetadataDialogData>(MAT_DIALOG_DATA);
   readonly #tagsService = inject(Id3TagsService);
+  readonly #destroyRef = inject(DestroyRef);
+  readonly #imageUrls: string[] = [];
   protected readonly loading = signal(true);
   protected readonly error = signal<string | undefined>(undefined);
+  protected readonly failedImages = signal<Set<string>>(new Set());
   readonly #model = signal(commonMetadataFormModel({}));
   protected readonly commonForm = form(this.#model);
   protected readonly commonFields = this.#model.asReadonly();
   protected readonly visibleFields = signal(visibleCommonFields({}));
-  protected readonly additionalSections = signal<{ title: string; entries: MetadataEntry[] }[]>([]);
+  protected readonly additionalSections = signal<{ title: string; entries: MetadataEntry[]; images?: CoverImage[] }[]>(
+    []
+  );
+
+  constructor() {
+    this.#destroyRef.onDestroy(() => {
+      for (const url of this.#imageUrls) URL.revokeObjectURL(url);
+    });
+  }
 
   ngOnInit(): void {
     void this.#load();
+  }
+
+  protected markImageFailed(url: string): void {
+    this.failedImages.update((failed) => new Set(failed).add(url));
   }
 
   async #load(): Promise<void> {
@@ -131,7 +151,9 @@ export class FileMetadataDialogComponent implements OnInit {
         throw new Error('The original file is unavailable because this library entry has no saved file handle.');
       }
       const file = await this.data.file;
+      if (this.#destroyRef.destroyed) return;
       const metadata = await this.#tagsService.extractAllMetadata(file);
+      if (this.#destroyRef.destroyed) return;
       this.#model.set(commonMetadataFormModel(metadata.common));
       this.visibleFields.set(visibleCommonFields(metadata.common));
       const common = Object.fromEntries(
@@ -140,9 +162,15 @@ export class FileMetadataDialogComponent implements OnInit {
         )
       );
       const format = Object.fromEntries(Object.entries(metadata.format).filter(([key]) => key !== 'trackInfo'));
+      const images = (metadata.common.picture ?? []).map((picture, index) => {
+        const url = URL.createObjectURL(new Blob([new Uint8Array(picture.data)], { type: picture.format }));
+        this.#imageUrls.push(url);
+        const description = picture.description || picture.type || picture.name;
+        return { url, alt: description ? `Cover art ${index + 1}: ${description}` : `Cover art ${index + 1}` };
+      });
       this.additionalSections.set([
         ...(Object.keys(common).length > 0
-          ? [{ title: 'Additional common information', entries: metadataEntries({ common }) }]
+          ? [{ title: 'Coverart', entries: metadataEntries({ common }), images }]
           : []),
         { title: 'Format information', entries: metadataEntries({ format }) },
         { title: 'Native information', entries: metadataEntries({ native: metadata.native }) }
