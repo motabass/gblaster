@@ -22,6 +22,7 @@
     <common-metadata-editor
       [model]="commonFields"
       [commonForm]="commonForm"
+      [originalMetadata]="originalCommon"
       [visibleFields]="visibleFields"
       [fileName]="data.track.fileName"
       (fieldAdded)="addCommonField($event)"

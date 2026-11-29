@@ -11,6 +11,7 @@ import {
   MatDialogTitle
 } from '@angular/material/dialog';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import {
   MatExpansionPanel,
   MatExpansionPanelContent,
@@ -61,6 +62,7 @@ export class FileMetadataDialogComponent implements OnInit {
   readonly #tagsService = inject(MediaTagsService);
   readonly #libraryService = inject(LibraryService);
   readonly #dialogRef = inject(MatDialogRef<FileMetadataDialogComponent, IndexedDbTrackMetadata>);
+  readonly #snackBar = inject(MatSnackBar);
   readonly #destroyRef = inject(DestroyRef);
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
@@ -73,17 +75,17 @@ export class FileMetadataDialogComponent implements OnInit {
   protected readonly pendingDownloads = signal(0);
   protected readonly picturesChanged = computed(() => {
     const pictures = this.pictures();
-    const original = this.#originalCommon?.picture ?? [];
+    const original = this.originalCommon()?.picture ?? [];
     return pictures.length !== original.length || pictures.some((entry, index) => entry !== original[index]);
   });
   #file?: File;
-  #originalCommon?: ICommonTagsResult;
+  protected readonly originalCommon = signal<ICommonTagsResult | undefined>(undefined);
   readonly #model = signal(commonMetadataFormModel({}));
   protected readonly commonForm = form(this.#model);
   protected readonly commonFields = this.#model.asReadonly();
   protected readonly visibleFields = signal(visibleCommonFields({}));
   protected readonly hasChanges = computed(() => {
-    const original = this.#originalCommon;
+    const original = this.originalCommon();
     return (
       !!original && (this.picturesChanged() || Object.keys(commonMetadataTagPatch(this.#model(), original)).length > 0)
     );
@@ -144,7 +146,7 @@ export class FileMetadataDialogComponent implements OnInit {
   protected async save(): Promise<void> {
     const handle = this.data.track.fileHandle;
     const file = this.#file;
-    const original = this.#originalCommon;
+    const original = this.originalCommon();
     if (!handle || !file || !original || !this.canSave()) return;
 
     this.saving.set(true);
@@ -170,6 +172,7 @@ export class FileMetadataDialogComponent implements OnInit {
         await this.#tagsService.writeTags(file, handle, changes);
       }
       this.saved.set(true);
+      this.#snackBar.open(`Metadata saved to ${file.name}.`, undefined, { duration: 4000 });
       try {
         const updated = await this.#libraryService.updateTrackAfterTagWrite(this.data.track);
         this.#dialogRef.close(updated);
@@ -197,7 +200,7 @@ export class FileMetadataDialogComponent implements OnInit {
       const metadata = await this.#tagsService.extractAllMetadata(file);
       if (this.#destroyRef.destroyed) return;
       this.#file = file;
-      this.#originalCommon = metadata.common;
+      this.originalCommon.set(metadata.common);
       const container = metadata.format.container ?? '';
       this.replacesId3.set(container === 'MPEG' || container === 'WAVE' || container.startsWith('ADTS/'));
       this.#model.set(commonMetadataFormModel(metadata.common));

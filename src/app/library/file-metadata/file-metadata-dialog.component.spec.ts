@@ -3,6 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatButton } from '@angular/material/button';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { MatSelect } from '@angular/material/select';
+import { MatSnackBar } from '@angular/material/snack-bar';
 import { By } from '@angular/platform-browser';
 import { LibraryService } from '../library.service';
 import { MediaTagsService } from '../../services/media-tags/media-tags.service';
@@ -180,6 +181,7 @@ describe('FileMetadataDialogComponent', () => {
   let searchLastfmTracks: ReturnType<typeof vi.fn>;
   let searchMusicbrainzTracks: ReturnType<typeof vi.fn>;
   let closeDialog: ReturnType<typeof vi.fn>;
+  let openSnackBar: ReturnType<typeof vi.fn>;
   let fixture: ComponentFixture<FileMetadataDialogComponent>;
 
   beforeEach(mockImageUrls);
@@ -330,6 +332,7 @@ describe('FileMetadataDialogComponent', () => {
       coverUrl: { thumbUrl: '', originalUrl: '' }
     });
     closeDialog = vi.fn();
+    openSnackBar = vi.fn();
     const track = {
       hash: 'track',
       fileName: 'song.mp3',
@@ -342,6 +345,7 @@ describe('FileMetadataDialogComponent', () => {
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: { track, file: filePromise } },
         { provide: MatDialogRef, useValue: { close: closeDialog } },
+        { provide: MatSnackBar, useValue: { open: openSnackBar } },
         { provide: MediaTagsService, useValue: { extractAllMetadata, writeTags } },
         {
           provide: LastfmMetadataService,
@@ -586,6 +590,9 @@ describe('FileMetadataDialogComponent', () => {
         true
       );
       expect(updateTrackAfterTagWrite).toHaveBeenCalledOnce();
+      expect(openSnackBar).toHaveBeenCalledExactlyOnceWith('Metadata saved to song.mp3.', undefined, {
+        duration: 4000
+      });
     });
 
     it('reports denied write permission without attempting to write', async () => {
@@ -598,6 +605,56 @@ describe('FileMetadataDialogComponent', () => {
 
       expect(writeTags).not.toHaveBeenCalled();
       expect(closeDialog).not.toHaveBeenCalled();
+      expect(openSnackBar).not.toHaveBeenCalled();
+    });
+
+    it('notifies only after the write succeeds, even if refreshing the library fails', async () => {
+      const handle = { requestPermission: vi.fn().mockResolvedValue('granted') } as unknown as FileSystemFileHandle;
+      await create(Promise.resolve(file), handle);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(inputFor('title').value).toBe('<title>');
+      });
+      const write = Promise.withResolvers<void>();
+      writeTags.mockReturnValue(write.promise);
+      updateTrackAfterTagWrite.mockRejectedValue(new Error('Refresh failed'));
+      const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        editTitleAndSave();
+        await vi.waitFor(() => expect(writeTags).toHaveBeenCalledOnce());
+        expect(openSnackBar).not.toHaveBeenCalled();
+        write.resolve();
+        await vi.waitFor(() => {
+          fixture.detectChanges();
+          expect(fixture.nativeElement.textContent).toContain('Refresh failed');
+        });
+        expect(openSnackBar).toHaveBeenCalledOnce();
+        expect(closeDialog).not.toHaveBeenCalled();
+      } finally {
+        log.mockRestore();
+      }
+    });
+
+    it('does not notify when writing fails', async () => {
+      const handle = { requestPermission: vi.fn().mockResolvedValue('granted') } as unknown as FileSystemFileHandle;
+      await create(Promise.resolve(file), handle);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(inputFor('title').value).toBe('<title>');
+      });
+      writeTags.mockRejectedValue(new Error('Write failed'));
+      const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      try {
+        editTitleAndSave();
+        await vi.waitFor(() => {
+          fixture.detectChanges();
+          expect(fixture.nativeElement.textContent).toContain('Write failed');
+        });
+        expect(openSnackBar).not.toHaveBeenCalled();
+        expect(updateTrackAfterTagWrite).not.toHaveBeenCalled();
+      } finally {
+        log.mockRestore();
+      }
     });
 
     it('does not request ID3 replacement for FLAC', async () => {

@@ -12,6 +12,7 @@
       <mat-form-field
         class="common-field"
         appearance="outline"
+        [class.field-changed]="changedFields().has(field.key)"
       >
         <mat-label>{{ field.key }}</mat-label>
         <input
@@ -27,6 +28,7 @@
       <mat-form-field
         class="common-field"
         appearance="outline"
+        [class.field-changed]="changedFields().has(field.key)"
       >
         <mat-label>{{ field.key }}</mat-label>
         <input
@@ -42,6 +44,7 @@
     @if (visibleFields()().has(field.key)) {
       <mat-checkbox
         class="common-field"
+        [class.field-changed]="changedFields().has(field.key)"
         [checked]="commonForm().boolean[$index].value().value()"
         (change)="commonForm().boolean[$index].value().value.set($event.checked)"
         >{{ field.key }}
@@ -52,6 +55,7 @@
     @if (visibleFields()().has(field.key)) {
       <metadata-chips
         class="common-field"
+        [class.field-changed]="changedFields().has(field.key)"
         [label]="field.key"
         [kind]="field.kind"
         [field]="commonForm().arrays[$index].value"
