@@ -1,6 +1,7 @@
 import type { OnDestroy } from '@angular/core';
 import { Service } from '@angular/core';
-import type { IAudioMetadata, IFormat } from 'music-metadata';
+import type { IAudioMetadata, IFormat, TagPatch } from 'music-metadata';
+import { updateBuffer } from 'music-metadata';
 
 export type FullFileMetadata = Pick<IAudioMetadata, 'native' | 'format' | 'quality'> & {
   common: Omit<IAudioMetadata['common'], 'getArtist' | 'getArtists'>;
@@ -82,6 +83,28 @@ export class Id3TagsService implements OnDestroy {
       throw new Error('Metadata worker returned no metadata');
     }
     return response.metadata;
+  }
+
+  /**
+  Writes an edited common-tag patch back to the original file handle.
+  */
+  async writeTags(file: File, handle: FileSystemFileHandle, patch: TagPatch): Promise<void> {
+    const updatedBuffer = await updateBuffer(file, patch);
+    const fileBuffer = new Uint8Array(new ArrayBuffer(updatedBuffer.byteLength));
+    fileBuffer.set(updatedBuffer);
+    const writable = await handle.createWritable();
+
+    try {
+      await writable.write(fileBuffer);
+      await writable.close();
+    } catch (error) {
+      try {
+        await writable.abort();
+      } catch (abortError) {
+        console.error('Could not abort the failed metadata write:', abortError);
+      }
+      throw error;
+    }
   }
 
   #request(file: File, mode: 'tags' | 'full', timeoutMs: number): Promise<TagsWorkerResponse> {

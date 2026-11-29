@@ -54,7 +54,7 @@ export interface IndexedDbTrackMetadata extends TrackMetadata {
 
 export interface TrackMetadataResult {
   fromCache: boolean;
-  metadata: TrackMetadata;
+  metadata: IndexedDbTrackMetadata;
 }
 
 export interface Track {
@@ -153,6 +153,38 @@ export class MetadataService {
     } finally {
       this.#progressService.reset();
     }
+  }
+
+  /**
+  Refreshes a library record after its file tags have been written.
+  */
+  async updateTrackMetadataAfterWrite(
+    fileData: FileData,
+    previous: IndexedDbTrackMetadata
+  ): Promise<IndexedDbTrackMetadata> {
+    const [hash, tags] = await Promise.all([
+      generateFileHash(fileData.file),
+      this.#id3TagsService.extractTags(fileData.file)
+    ]);
+
+    if (!tags) {
+      throw new Error(`Could not read updated tags from "${fileData.file.name}".`);
+    }
+
+    const metadata: IndexedDbTrackMetadata = {
+      ...previous,
+      hash,
+      fileName: fileData.file.name,
+      fileHandle: fileData.fileHandle,
+      artist: tags.artist,
+      title: tags.title,
+      track: tags.track?.no?.toString(),
+      album: tags.album,
+      year: tags.year,
+      format: tags.format
+    };
+    await this.#addMetadataToIndexedDb(metadata);
+    return metadata;
   }
 
   /**

@@ -238,6 +238,7 @@
 <library-track-details
   class="track-details library-panel"
   [trackMetadata]="selectedTrack() ?? null"
+  (trackMetadataUpdated)="selectTrack($event)"
 />
 
 <mat-form-field

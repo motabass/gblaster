@@ -13,6 +13,7 @@ import {
   MatDialogActions,
   MatDialogClose,
   MatDialogContent,
+  MatDialogRef,
   MatDialogTitle
 } from '@angular/material/dialog';
 import { MatProgressSpinner } from '@angular/material/progress-spinner';
@@ -22,12 +23,16 @@ import {
   MatExpansionPanelHeader,
   MatExpansionPanelTitle
 } from '@angular/material/expansion';
+import type { ICommonTagsResult } from 'music-metadata';
 import { Id3TagsService } from '../../services/metadata-service/id3-tags.service';
+import type { IndexedDbTrackMetadata } from '../../services/metadata-service/metadata.service';
+import { LibraryService } from '../library.service';
 import { COMMON_ARRAY_FIELDS, commonMetadataFormModel, visibleCommonFields } from './common-metadata-fields';
+import { commonMetadataTagPatch } from './common-metadata-tag-patch';
 import { MetadataChipsComponent } from './metadata-chips.component';
 
 export interface FileMetadataDialogData {
-  fileName: string;
+  track: IndexedDbTrackMetadata;
   file?: Promise<File>;
 }
 
@@ -123,11 +128,18 @@ Shows metadata freshly read from the selected file.
 export class FileMetadataDialogComponent implements OnInit {
   protected readonly data = inject<FileMetadataDialogData>(MAT_DIALOG_DATA);
   readonly #tagsService = inject(Id3TagsService);
+  readonly #libraryService = inject(LibraryService);
+  readonly #dialogRef = inject(MatDialogRef<FileMetadataDialogComponent, IndexedDbTrackMetadata>);
   readonly #destroyRef = inject(DestroyRef);
   readonly #imageUrls: string[] = [];
   protected readonly loading = signal(true);
+  protected readonly saving = signal(false);
+  protected readonly saved = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
+  protected readonly saveError = signal<string | undefined>(undefined);
   protected readonly failedImages = signal<Set<string>>(new Set());
+  #file?: File;
+  #originalCommon?: ICommonTagsResult;
   readonly #model = signal(commonMetadataFormModel({}));
   protected readonly commonForm = form(this.#model);
   protected readonly commonFields = this.#model.asReadonly();
@@ -163,15 +175,61 @@ export class FileMetadataDialogComponent implements OnInit {
     if (field) this.visibleFields.update((visible) => new Set(visible).add(field));
   }
 
+  protected async save(): Promise<void> {
+    const handle = this.data.track.fileHandle;
+    const file = this.#file;
+    const original = this.#originalCommon;
+    if (!handle || !file || !original || this.saving() || this.saved()) return;
+
+    this.saving.set(true);
+    this.saveError.set(undefined);
+    try {
+      if (typeof handle.requestPermission !== 'function') {
+        this.saveError.set('This browser cannot grant write permission for the original file.');
+        return;
+      }
+      const permission = await handle.requestPermission({ mode: 'readwrite' });
+      if (permission !== 'granted') {
+        this.saveError.set('Permission to write this file was not granted.');
+        return;
+      }
+
+      const patch = commonMetadataTagPatch(this.#model(), original);
+      if (Object.keys(patch).length === 0) {
+        this.#dialogRef.close();
+        return;
+      }
+
+      await this.#tagsService.writeTags(file, handle, patch);
+      this.saved.set(true);
+      try {
+        const updated = await this.#libraryService.updateTrackAfterTagWrite(this.data.track);
+        this.#dialogRef.close(updated);
+      } catch (error) {
+        console.error('Tags were written, but library metadata could not be refreshed:', error);
+        const message = error instanceof Error ? error.message : 'Unknown error';
+        this.saveError.set(`Tags were written, but library metadata could not be refreshed: ${message}`);
+      }
+    } catch (error) {
+      console.error('Could not write file metadata:', error);
+      this.saveError.set(error instanceof Error ? error.message : 'Could not write file metadata.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
   async #load(): Promise<void> {
     try {
       if (!this.data.file) {
-        throw new Error('The original file is unavailable because this library entry has no saved file handle.');
+        this.error.set('The original file is unavailable because this library entry has no saved file handle.');
+        return;
       }
       const file = await this.data.file;
       if (this.#destroyRef.destroyed) return;
       const metadata = await this.#tagsService.extractAllMetadata(file);
       if (this.#destroyRef.destroyed) return;
+      this.#file = file;
+      this.#originalCommon = metadata.common;
       this.#model.set(commonMetadataFormModel(metadata.common));
       this.visibleFields.set(visibleCommonFields(metadata.common));
       const common = Object.fromEntries(

@@ -1,10 +1,10 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { BitratePipe } from '../../player/cover-display/bitrate.pipe';
 import { TimePipe } from '../../shared-components/time/time.pipe';
 import type { IndexedDbTrackMetadata } from '../../services/metadata-service/metadata.service';
-import { FileMetadataDialogComponent } from './file-metadata-dialog.component';
+import { FileMetadataDialogComponent, type FileMetadataDialogData } from './file-metadata-dialog.component';
 
 /**
 Displays metadata details for a selected library track.
@@ -18,6 +18,7 @@ Displays metadata details for a selected library track.
 export class LibraryTrackDetailsComponent {
   readonly #dialog = inject(MatDialog);
   readonly trackMetadata = input<IndexedDbTrackMetadata | null>(null);
+  readonly trackMetadataUpdated = output<IndexedDbTrackMetadata>();
 
   protected readonly coverUrl = computed(() => this.trackMetadata()?.coverUrl?.originalUrl);
 
@@ -26,10 +27,16 @@ export class LibraryTrackDetailsComponent {
     if (!track) return;
 
     const file = track.fileHandle ? this.#readFile(track.fileHandle) : undefined;
-    this.#dialog.open(FileMetadataDialogComponent, {
-      data: { fileName: track.fileName, file },
-      width: '800px',
-      maxWidth: '95vw'
+    const dialogRef = this.#dialog.open<FileMetadataDialogComponent, FileMetadataDialogData, IndexedDbTrackMetadata>(
+      FileMetadataDialogComponent,
+      {
+        data: { track, file },
+        width: '800px',
+        maxWidth: '95vw'
+      }
+    );
+    dialogRef.afterClosed().subscribe((updatedTrack) => {
+      if (updatedTrack) this.trackMetadataUpdated.emit(updatedTrack);
     });
   }
 

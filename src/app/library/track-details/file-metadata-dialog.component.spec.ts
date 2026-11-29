@@ -3,6 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { MatSelect } from '@angular/material/select';
 import { By } from '@angular/platform-browser';
+import { LibraryService } from '../library.service';
 import { Id3TagsService } from '../../services/metadata-service/id3-tags.service';
 import { FileMetadataDialogComponent, metadataEntries } from './file-metadata-dialog.component';
 import {
@@ -123,11 +124,11 @@ async function checkAdditionalPanels(
     if (section.title === 'Pictures') {
       const images = panel?.querySelectorAll('img');
       expect(images).toHaveLength(2);
-      expect(images?.[0].getAttribute('alt')).toBe('Cover art 1: Front cover');
-      expect(images?.[1].getAttribute('alt')).toBe('Cover art 2');
+      expect(images?.[0].getAttribute('alt')).toBe('picture[0]: Front cover');
+      expect(images?.[1].getAttribute('alt')).toBe('picture[1]');
       images?.[0].dispatchEvent(new Event('error'));
       fixture.detectChanges();
-      expect(panel?.textContent).toContain('Could not display Cover art 1: Front cover.');
+      expect(panel?.textContent).toContain('Could not display picture[0]: Front cover.');
       expect(panel?.querySelectorAll('img')).toHaveLength(1);
     }
     for (const other of sections) {
@@ -165,6 +166,9 @@ function verifyAndReleaseImages(fixture: ComponentFixture<FileMetadataDialogComp
 describe('FileMetadataDialogComponent', () => {
   const file = new File(['audio'], 'song.mp3');
   let extractAllMetadata: ReturnType<typeof vi.fn>;
+  let writeTags: ReturnType<typeof vi.fn>;
+  let updateTrackAfterTagWrite: ReturnType<typeof vi.fn>;
+  let closeDialog: ReturnType<typeof vi.fn>;
   let fixture: ComponentFixture<FileMetadataDialogComponent>;
 
   beforeEach(mockImageUrls);
@@ -205,7 +209,27 @@ describe('FileMetadataDialogComponent', () => {
     expect(select.options.some((item) => item.value === key)).toBe(false);
   }
 
-  async function create(filePromise?: Promise<File>) {
+  function editTitleAndSave(value: string): void {
+    const title = inputFor('title');
+    title.value = value;
+    title.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector(':scope mat-dialog-actions button:not([mat-dialog-close])').click();
+  }
+
+  async function saveWithPermission(permission: 'granted' | 'denied') {
+    const requestPermission = vi.fn().mockResolvedValue(permission);
+    const handle = { requestPermission } as unknown as FileSystemFileHandle;
+    await create(Promise.resolve(file), handle);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(inputFor('title').value).toBe('<title>');
+    });
+    editTitleAndSave('Updated title');
+    return { handle, requestPermission };
+  }
+
+  async function create(filePromise?: Promise<File>, fileHandle?: FileSystemFileHandle) {
     extractAllMetadata = vi.fn().mockResolvedValue({
       common: {
         title: '<title>',
@@ -223,12 +247,28 @@ describe('FileMetadataDialogComponent', () => {
       format: { bitrate: 0, tagTypes: ['ID3v2', 'ID3v1'], trackInfo: [{ codecName: 'Hidden track info' }] },
       quality: { warnings: [{ message: 'Test warning' }] }
     });
+    writeTags = vi.fn().mockResolvedValue(undefined);
+    updateTrackAfterTagWrite = vi.fn().mockResolvedValue({
+      hash: 'updated-track',
+      fileName: 'song.mp3',
+      format: {},
+      coverUrl: { thumbUrl: '', originalUrl: '' }
+    });
+    closeDialog = vi.fn();
+    const track = {
+      hash: 'track',
+      fileName: 'song.mp3',
+      format: {},
+      coverUrl: { thumbUrl: '', originalUrl: '' },
+      fileHandle
+    };
     await TestBed.configureTestingModule({
       imports: [FileMetadataDialogComponent, MatIconTestingModule],
       providers: [
-        { provide: MAT_DIALOG_DATA, useValue: { fileName: 'song.mp3', file: filePromise } },
-        { provide: MatDialogRef, useValue: { close: vi.fn() } },
-        { provide: Id3TagsService, useValue: { extractAllMetadata } }
+        { provide: MAT_DIALOG_DATA, useValue: { track, file: filePromise } },
+        { provide: MatDialogRef, useValue: { close: closeDialog } },
+        { provide: Id3TagsService, useValue: { extractAllMetadata, writeTags } },
+        { provide: LibraryService, useValue: { updateTrackAfterTagWrite } }
       ]
     }).compileComponents();
     fixture = TestBed.createComponent(FileMetadataDialogComponent);
@@ -257,7 +297,7 @@ describe('FileMetadataDialogComponent', () => {
     expect(() => inputFor('podcast')).toThrow('Missing input podcast');
     expect(inputFor('title').closest('mat-form-field')?.querySelector('mat-label')?.textContent).toBe('title');
     expect(inputFor('year').closest('mat-form-field')?.querySelector('mat-label')?.textContent).toBe('year');
-    expect(fixture.nativeElement.textContent).toContain('Changes are temporary');
+    expect(fixture.nativeElement.textContent).toContain('write them to the original audio file');
     expect(fixture.nativeElement.querySelector('title')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Close');
     expect(fixture.nativeElement.querySelector('metadata-chips').textContent).toContain('Rock');
@@ -415,5 +455,27 @@ describe('FileMetadataDialogComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('Cannot parse file');
     });
+  });
+
+  it('requests write permission and saves changed tags to the original file', async () => {
+    const { handle, requestPermission } = await saveWithPermission('granted');
+
+    await vi.waitFor(() =>
+      expect(closeDialog).toHaveBeenCalledWith(expect.objectContaining({ hash: 'updated-track' }))
+    );
+    expect(requestPermission).toHaveBeenCalledWith({ mode: 'readwrite' });
+    expect(writeTags).toHaveBeenCalledWith(file, handle, { title: 'Updated title' });
+    expect(updateTrackAfterTagWrite).toHaveBeenCalledOnce();
+  });
+
+  it('reports denied write permission without attempting to write', async () => {
+    const { requestPermission } = await saveWithPermission('denied');
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Permission to write this file was not granted');
+    });
+    expect(writeTags).not.toHaveBeenCalled();
+    expect(closeDialog).not.toHaveBeenCalled();
   });
 });

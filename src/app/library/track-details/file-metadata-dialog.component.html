@@ -1,5 +1,9 @@
-<h2 matDialogTitle>File metadata: {{ data.fileName }}</h2>
-<mat-dialog-content tabindex="0">
+<h2 matDialogTitle>File metadata: {{ data.track.fileName }}</h2>
+<mat-dialog-content
+  tabindex="0"
+  [attr.aria-busy]="saving()"
+  [attr.inert]="saving() ? '' : null"
+>
   @if (loading()) {
     <div
       class="loading"
@@ -11,7 +15,7 @@
   } @else if (error(); as message) {
     <p role="alert">Could not read file metadata: {{ message }}</p>
   } @else {
-    <p>Changes are temporary and will be discarded when you close this dialog.</p>
+    <p>Save changes to write them to the original audio file.</p>
     <mat-expansion-panel [expanded]="true">
       <mat-expansion-panel-header>
         <mat-panel-title>Common tags</mat-panel-title>
@@ -120,13 +124,31 @@
         </ng-template>
       </mat-expansion-panel>
     }
+    @if (saveError(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
   }
 </mat-dialog-content>
 <mat-dialog-actions align="end">
+  @if (!error()) {
+    <button
+      matButton
+      type="button"
+      [disabled]="loading() || saving() || saved() || !data.track.fileHandle"
+      (click)="save()"
+    >
+      @if (saving()) {
+        Saving...
+      } @else {
+        Save
+      }
+    </button>
+  }
   <button
     matButton
     type="button"
     mat-dialog-close
+    [disabled]="saving()"
   >
     Close
   </button>

@@ -87,4 +87,25 @@ export class LibraryService {
     const removedHashes = new Set(tracks.map((track) => track.hash));
     this.#indexedDbTracks.set(this.indexedDbTracks().filter((track) => !removedHashes.has(track.hash)));
   }
+
+  /**
+  Replaces a track's cached metadata after its source file has been edited.
+  */
+  async updateTrackAfterTagWrite(track: IndexedDbTrackMetadata): Promise<IndexedDbTrackMetadata> {
+    const handle = track.fileHandle;
+    if (!handle) {
+      throw new Error('The original file is unavailable because this library entry has no saved file handle.');
+    }
+
+    const file = await handle.getFile();
+    const updated = await this.#metadataService.updateTrackMetadataAfterWrite({ file, fileHandle: handle }, track);
+    if (updated.hash !== track.hash) {
+      await firstValueFrom(this.#indexedDbService.delete('library', track.hash));
+    }
+
+    this.#indexedDbTracks.update((current) =>
+      current.map((candidate) => (candidate.hash === track.hash ? updated : candidate))
+    );
+    return updated;
+  }
 }

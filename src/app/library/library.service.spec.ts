@@ -21,6 +21,7 @@ describe('LibraryService', () => {
   let tracks: IndexedDbTrackMetadata[];
   let deleteTrack: ReturnType<typeof vi.fn>;
   let clearLibrary: ReturnType<typeof vi.fn>;
+  let updateTrackMetadataAfterWrite: ReturnType<typeof vi.fn>;
   let revokeBlobUrlForTrack: ReturnType<typeof vi.fn>;
   let revokeBlobUrlsForTracks: ReturnType<typeof vi.fn>;
 
@@ -33,6 +34,7 @@ describe('LibraryService', () => {
     ];
     deleteTrack = vi.fn().mockReturnValue(of(undefined));
     clearLibrary = vi.fn().mockReturnValue(of(undefined));
+    updateTrackMetadataAfterWrite = vi.fn();
     revokeBlobUrlForTrack = vi.fn();
     revokeBlobUrlsForTracks = vi.fn();
 
@@ -51,6 +53,7 @@ describe('LibraryService', () => {
           provide: MetadataService,
           useValue: {
             applyEmbeddedCoverObjectUrsl: vi.fn((track: IndexedDbTrackMetadata) => track),
+            updateTrackMetadataAfterWrite,
             revokeBlobUrlForTrack,
             revokeBlobUrlsForTracks
           }
@@ -113,5 +116,20 @@ describe('LibraryService', () => {
 
     expect(libraryService.indexedDbTracks()).toContain(tracks[0]);
     expect(revokeBlobUrlForTrack).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the file metadata and replaces the old indexed record after tags are written', async () => {
+    const file = new File(['updated audio'], 'album-a-1.mp3');
+    const handle = { getFile: vi.fn().mockResolvedValue(file) } as unknown as FileSystemFileHandle;
+    const original = { ...tracks[0], fileHandle: handle };
+    const updated = { ...createTrack('new-hash', 'Updated Artist', 'Updated Album'), fileHandle: handle };
+    updateTrackMetadataAfterWrite.mockResolvedValue(updated);
+
+    await libraryService.updateTrackAfterTagWrite(original);
+
+    expect(updateTrackMetadataAfterWrite).toHaveBeenCalledWith({ file, fileHandle: handle }, original);
+    expect(deleteTrack).toHaveBeenCalledWith('library', original.hash);
+    expect(libraryService.indexedDbTracks()).toContainEqual(updated);
+    expect(libraryService.indexedDbTracks()).not.toContainEqual(original);
   });
 });
