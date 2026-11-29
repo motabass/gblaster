@@ -1,62 +1,20 @@
-import type {
-  FullMetadataWorkerRequest,
-  FullMetadataWorkerResponse,
-  Id3CoverPicture,
-  Id3Tags,
-  TagsWorkerRequest,
-  TagsWorkerResponse
-} from './id3-tags.service';
+import type { FullFileMetadata, Id3CoverPicture, Id3Tags } from './id3-tags.service';
+import { expose } from 'comlink';
 import { parseBlob } from 'music-metadata';
 
-/**
-Handles a tag-extraction request sent from the application thread.
-@param event Worker message containing the request ID and audio file.
-*/
-async function handleMessage(event: MessageEvent<TagsWorkerRequest | FullMetadataWorkerRequest>): Promise<void> {
-  const { id, file, mode } = event.data;
-
-  if (!id || !file) {
-    const invalidResponse: TagsWorkerResponse | FullMetadataWorkerResponse = {
-      id: id || 'unknown',
-      error: 'Invalid request: missing id or file'
-    };
-    postMessage(invalidResponse);
-    return;
-  }
-
-  try {
-    if (mode === 'full') {
-      const { common, native, format } = await parseBlob(file, {
-        duration: false,
-        includeChapters: false,
-        skipPostHeaders: false,
-        skipCovers: false
-      });
-      const fullResponse: FullMetadataWorkerResponse = {
-        id,
-        metadata: { common: { ...common }, native, format }
-      };
-      postMessage(fullResponse);
-      return;
-    }
-    const tags = await extractTags(file);
-    const tagsResponse: TagsWorkerResponse = { id, tags };
-    postMessage(tagsResponse);
-  } catch (error) {
-    let errorMessage = 'Unknown error during tag extraction';
-    if (error instanceof Error) {
-      errorMessage = error.message;
-    }
-    const errorResponse: TagsWorkerResponse | FullMetadataWorkerResponse = { id, error: errorMessage };
-    postMessage(errorResponse);
-  }
+async function extractAllMetadata(file: File): Promise<FullFileMetadata> {
+  const { common, native, format } = await parseBlob(file, {
+    duration: false,
+    includeChapters: false,
+    skipPostHeaders: false,
+    skipCovers: false
+  });
+  return { common: { ...common }, native, format };
 }
 
-addEventListener('message', (event: MessageEvent<TagsWorkerRequest | FullMetadataWorkerRequest>) => {
-  void handleMessage(event).catch((error: unknown) => {
-    console.error('Unexpected metadata worker error:', error);
-  });
-});
+const metadataWorker = { extractTags, extractAllMetadata };
+export type MetadataWorker = typeof metadataWorker;
+expose(metadataWorker);
 
 /**
 Extracts common tags and embedded cover art from an audio file.

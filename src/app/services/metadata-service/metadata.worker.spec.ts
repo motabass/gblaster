@@ -1,6 +1,9 @@
 import type { IAudioMetadata } from 'music-metadata';
 import { parseBlob } from 'music-metadata';
+import type { MetadataWorker } from './metadata.worker';
+import { expose } from 'comlink';
 
+vi.mock('comlink', () => ({ expose: vi.fn() }));
 vi.mock('music-metadata', () => ({ parseBlob: vi.fn() }));
 
 describe('metadata worker', () => {
@@ -18,8 +21,7 @@ describe('metadata worker', () => {
     format: { tagTypes: [], trackInfo: [] },
     quality: { warnings: [] }
   };
-  const postMessage = vi.fn();
-  const addEventListener = vi.fn();
+  let worker: MetadataWorker;
 
   beforeEach(async () => {
     Object.defineProperties(metadata.common, {
@@ -28,54 +30,35 @@ describe('metadata worker', () => {
     });
     vi.resetModules();
     vi.mocked(parseBlob).mockReset();
-    postMessage.mockReset();
-    addEventListener.mockReset();
-    vi.stubGlobal('postMessage', postMessage);
-    vi.stubGlobal('addEventListener', addEventListener);
+    vi.mocked(expose).mockReset();
     await import('./metadata.worker');
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
+    worker = vi.mocked(expose).mock.calls[0][0] as MetadataWorker;
   });
 
   it('returns all parsed sections for full requests', async () => {
     vi.mocked(parseBlob).mockResolvedValue(metadata);
-    const handler = addEventListener.mock.calls[0][1] as (event: MessageEvent) => void;
-    handler({ data: { id: 'id-1', file, mode: 'full' } } as MessageEvent);
-    await vi.waitFor(() => expect(postMessage).toHaveBeenCalled());
+    const result = await worker.extractAllMetadata(file);
     expect(parseBlob).toHaveBeenCalledWith(file, {
       duration: false,
       includeChapters: false,
       skipPostHeaders: false,
       skipCovers: false
     });
-    expect(postMessage).toHaveBeenCalledWith({
-      id: 'id-1',
-      metadata: { common: metadata.common, native: metadata.native, format: metadata.format }
-    });
-    expect(() => structuredClone(postMessage.mock.calls[0][0])).not.toThrow();
+    expect(result).toEqual({ common: metadata.common, native: metadata.native, format: metadata.format });
+    expect(() => structuredClone(result)).not.toThrow();
   });
 
   it('keeps projected tag requests compatible and reports full-read parser failures', async () => {
     vi.mocked(parseBlob).mockResolvedValueOnce(metadata).mockRejectedValueOnce(new Error('Invalid audio'));
-    const handler = addEventListener.mock.calls[0][1] as (event: MessageEvent) => void;
-    handler({ data: { id: 'id-0', file, mode: 'tags' } } as MessageEvent);
-    await vi.waitFor(() => expect(postMessage).toHaveBeenCalledTimes(1));
-    expect(postMessage).toHaveBeenCalledWith({
-      id: 'id-0',
-      tags: {
-        picture: undefined,
-        title: 'Title',
-        artist: 'Artist',
-        track: { no: 1, of: undefined },
-        album: undefined,
-        year: undefined,
-        format: metadata.format
-      }
+    await expect(worker.extractTags(file)).resolves.toEqual({
+      picture: undefined,
+      title: 'Title',
+      artist: 'Artist',
+      track: { no: 1, of: undefined },
+      album: undefined,
+      year: undefined,
+      format: metadata.format
     });
-    handler({ data: { id: 'id-1', file, mode: 'full' } } as MessageEvent);
-    await vi.waitFor(() => expect(postMessage).toHaveBeenCalledTimes(2));
-    expect(postMessage).toHaveBeenCalledWith({ id: 'id-1', error: 'Invalid audio' });
+    await expect(worker.extractAllMetadata(file)).rejects.toThrow('Invalid audio');
   });
 });

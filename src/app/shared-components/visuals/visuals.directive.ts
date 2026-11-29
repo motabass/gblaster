@@ -2,8 +2,10 @@ import type { OnDestroy } from '@angular/core';
 import { Directive, effect, ElementRef, inject, input } from '@angular/core';
 import type { FrequencyBarsConfig, OsciloscopeConfig } from '../../player/visualizer/visualizer.component';
 import type { VisualizerMode } from './visuals.service';
-import type { VisualizerOptions, VisualsWorkerResponse } from './visuals.worker';
+import type { VisualizerOptions, VisualsWorker } from './visuals.worker';
+import { transfer } from 'comlink';
 import { AudioService } from '../../services/audio/audio.service';
+import { createComlinkWorker } from '../../services/comlink-worker';
 
 const FALLBACK_PRIMARY_COLOR = '#424242';
 const FALLBACK_ACCENT_COLOR = '#bcbcbc';
@@ -22,7 +24,7 @@ export class VisualsDirective implements OnDestroy {
   #internalAnalyzer: AnalyserNode | undefined;
   readonly #canvas: HTMLCanvasElement;
   #animationFrameRef?: number;
-  #visualizerWorker: Worker;
+  readonly #visualizerWorker: ReturnType<typeof createComlinkWorker<VisualsWorker>>;
   #resizeObserver: ResizeObserver;
   readonly #availableBuffers: Uint8Array<ArrayBuffer>[] = [];
   #activeDataMethod: 'getByteFrequencyData' | 'getByteTimeDomainData' | undefined;
@@ -30,18 +32,9 @@ export class VisualsDirective implements OnDestroy {
   #bufferSize = 0;
   #lastUpdateTime = 0;
   readonly #updateInterval = 1000 / 60;
-
-  readonly #handleWorkerMessage = (event: MessageEvent<VisualsWorkerResponse>) => {
-    const buffer = event.data.reusableBuffer;
-    if (
-      event.data.bufferReady &&
-      buffer?.byteLength === this.#bufferSize &&
-      this.#activeDataMethod &&
-      this.#availableBuffers.length < 3
-    ) {
-      this.#availableBuffers.push(buffer);
-    }
-  };
+  #bufferGeneration = 0;
+  #destroyed = false;
+  #workerFailed = false;
 
   readonly #draw = (): void => {
     const dataMethod = this.#activeDataMethod;
@@ -57,7 +50,22 @@ export class VisualsDirective implements OnDestroy {
       const buffer = this.#availableBuffers.pop();
       if (buffer) {
         analyser[dataMethod](buffer);
-        this.#visualizerWorker.postMessage({ analyserData: buffer }, [buffer.buffer]);
+        const generation = this.#bufferGeneration;
+        void this.#visualizerWorker.remote
+          .draw(transfer(buffer, [buffer.buffer]))
+          .then((reusableBuffer) => {
+            if (
+              !this.#destroyed &&
+              !this.#workerFailed &&
+              generation === this.#bufferGeneration &&
+              reusableBuffer.byteLength === this.#bufferSize &&
+              this.#activeDataMethod &&
+              this.#availableBuffers.length < 3
+            ) {
+              this.#availableBuffers.push(reusableBuffer);
+            }
+          })
+          .catch(this.#handleWorkerFailure);
         this.#lastUpdateTime = now;
       }
     }
@@ -87,16 +95,21 @@ export class VisualsDirective implements OnDestroy {
 
     this.#canvas = elr.nativeElement;
 
-    this.#visualizerWorker = new Worker(new URL('visuals.worker', import.meta.url), { type: 'module' });
-    this.#visualizerWorker.addEventListener('message', this.#handleWorkerMessage);
+    this.#visualizerWorker = createComlinkWorker<VisualsWorker>(
+      new Worker(new URL('visuals.worker', import.meta.url), { type: 'module' }),
+      this.#handleWorkerFailure
+    );
 
-    const offscreenCanvas: OffscreenCanvas = this.#canvas.transferControlToOffscreen();
-    this.#visualizerWorker.postMessage({ canvas: offscreenCanvas }, [offscreenCanvas]);
+    this.#initializeCanvas();
 
     this.#resizeObserver = this.#setupResizeObserver();
     effect(() => {
+      if (this.#workerFailed) {
+        return;
+      }
       const currentMode = this.mode();
       if (currentMode === 'off') {
+        this.#bufferGeneration++;
         this.#activeDataMethod = undefined;
         this.#activeAnalyser = undefined;
         this.#availableBuffers.length = 0;
@@ -116,12 +129,22 @@ export class VisualsDirective implements OnDestroy {
     });
   }
 
+  #initializeCanvas(): void {
+    const offscreenCanvas = this.#canvas.transferControlToOffscreen();
+    void this.#visualizerWorker.remote
+      .setCanvas(transfer(offscreenCanvas, [offscreenCanvas]))
+      .catch(this.#handleWorkerFailure);
+  }
+
   #setupResizeObserver() {
     const observer = new ResizeObserver((entries) => {
+      if (this.#workerFailed || this.#destroyed) {
+        return;
+      }
       const rect = entries[0].contentRect;
-      this.#visualizerWorker.postMessage({
-        newSize: rect
-      });
+      void this.#visualizerWorker.remote
+        .resize({ width: rect.width, height: rect.height })
+        .catch(this.#handleWorkerFailure);
     });
     observer.observe(this.#canvas);
     return observer;
@@ -150,6 +173,7 @@ export class VisualsDirective implements OnDestroy {
     const isBars = mode === 'bars' || mode === 'circular-bars';
     const bufferSize = analyser.frequencyBinCount;
     if (bufferSize !== this.#bufferSize) {
+      this.#bufferGeneration++;
       this.#bufferSize = bufferSize;
       this.#availableBuffers.length = 0;
       for (let index = 0; index < 3; index++) {
@@ -187,7 +211,7 @@ export class VisualsDirective implements OnDestroy {
       };
     }
 
-    this.#visualizerWorker.postMessage({ visualizerOptions });
+    void this.#visualizerWorker.remote.configure(visualizerOptions).catch(this.#handleWorkerFailure);
     if (this.#animationFrameRef !== undefined) {
       return;
     }
@@ -197,7 +221,9 @@ export class VisualsDirective implements OnDestroy {
   }
 
   #stopVisualizer(): void {
-    this.#visualizerWorker.postMessage({ stop: true });
+    if (!this.#workerFailed && !this.#destroyed) {
+      void this.#visualizerWorker.remote.stop().catch(this.#handleWorkerFailure);
+    }
     if (this.#animationFrameRef === undefined) {
       return;
     }
@@ -206,10 +232,22 @@ export class VisualsDirective implements OnDestroy {
     this.#animationFrameRef = undefined;
   }
 
+  readonly #handleWorkerFailure = (error: unknown): void => {
+    if (this.#destroyed || this.#workerFailed) {
+      return;
+    }
+    console.error('Visualizer worker error:', error);
+    this.#workerFailed = true;
+    this.#activeDataMethod = undefined;
+    this.#activeAnalyser = undefined;
+    this.#availableBuffers.length = 0;
+    this.#stopVisualizer();
+  };
+
   ngOnDestroy(): void {
     this.#stopVisualizer();
+    this.#destroyed = true;
     this.#resizeObserver.disconnect();
-    this.#visualizerWorker.removeEventListener('message', this.#handleWorkerMessage);
 
     // Disconnect internal analyzer if it exists
     if (this.#internalAnalyzer) {

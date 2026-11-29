@@ -2,6 +2,8 @@ import type { OnDestroy } from '@angular/core';
 import { Service } from '@angular/core';
 import type { IAudioMetadata, IFormat, TagPatch } from 'music-metadata';
 import { updateBuffer } from 'music-metadata';
+import type { MetadataWorker } from './metadata.worker';
+import { createComlinkWorker } from '../comlink-worker';
 
 export type FullFileMetadata = Pick<IAudioMetadata, 'native' | 'format'> & {
   common: Omit<IAudioMetadata['common'], 'getArtist' | 'getArtists'>;
@@ -22,54 +24,23 @@ export interface Id3CoverPicture {
   format: string;
 }
 
-export interface TagsWorkerRequest {
-  id: string;
-  file: File;
-  mode?: 'tags';
-}
-
-export interface FullMetadataWorkerRequest {
-  id: string;
-  file: File;
-  mode: 'full';
-}
-
-export interface TagsWorkerResponse {
-  id: string;
-  tags?: Id3Tags;
-  error?: string;
-}
-
-export interface FullMetadataWorkerResponse {
-  id: string;
-  metadata?: FullFileMetadata;
-  error?: string;
-}
-
 /**
-Extracts ID3 tags in a worker and resolves requests by their generated IDs.
+Extracts ID3 tags in a worker.
 */
 @Service()
 export class Id3TagsService implements OnDestroy {
-  readonly #worker: Worker;
-  #nextId = 0;
-  readonly #pendingRequests = new Map<
-    string,
-    {
-      resolve: (response: unknown) => void;
-      reject: (error: Error) => void;
-    }
-  >();
+  readonly #worker: ReturnType<typeof createComlinkWorker<MetadataWorker>>;
+  readonly #pendingRequests = new Set<(error: Error) => void>();
+  #unavailable: Error | undefined;
 
   /**
-  Creates the metadata worker and registers its message and error handlers.
+  Creates the metadata worker.
   */
   constructor() {
-    this.#worker = new Worker(new URL('metadata.worker', import.meta.url), {
-      type: 'module'
-    });
-    this.#worker.addEventListener('message', this.#handleMessage);
-    this.#worker.addEventListener('error', this.#handleError);
+    this.#worker = createComlinkWorker<MetadataWorker>(
+      new Worker(new URL('metadata.worker', import.meta.url), { type: 'module' }),
+      this.#handleError
+    );
   }
 
   /**
@@ -78,19 +49,18 @@ export class Id3TagsService implements OnDestroy {
   @param timeoutMs Maximum time to wait for extraction, in milliseconds.
   */
   async extractTags(file: File, timeoutMs = 30_000): Promise<Id3Tags | undefined> {
-    const response = await this.#request<TagsWorkerResponse>(file, 'tags', timeoutMs);
-    return response.tags;
+    return this.#request(() => this.#worker.remote.extractTags(file), timeoutMs);
   }
 
   /**
   Reads all file metadata without consulting or updating the library cache.
   */
   async extractAllMetadata(file: File, timeoutMs = 30_000): Promise<FullFileMetadata> {
-    const response = await this.#request<FullMetadataWorkerResponse>(file, 'full', timeoutMs);
-    if (!response.metadata) {
+    const metadata = await this.#request(() => this.#worker.remote.extractAllMetadata(file), timeoutMs);
+    if (!metadata) {
       throw new Error('Metadata worker returned no metadata');
     }
-    return response.metadata;
+    return metadata;
   }
 
   /**
@@ -115,91 +85,52 @@ export class Id3TagsService implements OnDestroy {
     }
   }
 
-  #request<TResponse extends TagsWorkerResponse | FullMetadataWorkerResponse>(
-    file: File,
-    mode: 'tags' | 'full',
-    timeoutMs: number
-  ): Promise<TResponse> {
-    if (!this.#worker) {
-      return Promise.reject(new Error('Metadata worker is not available'));
+  #request<T>(operation: () => Promise<T>, timeoutMs: number): Promise<T> {
+    if (this.#unavailable) {
+      return Promise.reject(this.#unavailable);
     }
 
-    const id = `id-${this.#nextId++}`;
-
-    return new Promise<TResponse>((resolve, reject) => {
-      // Set timeout to avoid hanging promises
-      const timeoutId = setTimeout(() => {
-        this.#pendingRequests.delete(id);
-        reject(new Error('Metadata extraction timed out'));
-      }, timeoutMs);
-
-      this.#pendingRequests.set(id, {
-        resolve: (response) => {
-          clearTimeout(timeoutId);
-          resolve(response as TResponse);
-        },
-        reject: (error) => {
-          clearTimeout(timeoutId);
-          reject(error);
-        }
-      });
-
-      try {
-        this.#worker.postMessage({ id, file, mode });
-      } catch (error) {
-        this.#pendingRequests.delete(id);
+    return new Promise<T>((resolve, reject) => {
+      const cleanup = () => {
         clearTimeout(timeoutId);
-        reject(error instanceof Error ? error : new Error(String(error)));
-      }
+        this.#pendingRequests.delete(rejectRequest);
+      };
+      const rejectRequest = (error: Error) => {
+        cleanup();
+        reject(error);
+      };
+      const timeoutId = setTimeout(() => rejectRequest(new Error('Metadata extraction timed out')), timeoutMs);
+      this.#pendingRequests.add(rejectRequest);
+      void (async () => {
+        try {
+          const result = await operation();
+          cleanup();
+          resolve(result);
+        } catch (error) {
+          cleanup();
+          reject(error instanceof Error ? error : new Error(String(error)));
+        }
+      })();
     });
   }
 
-  /**
-  Resolves or rejects the pending request identified by a worker response.
-  */
-  #handleMessage = (event: MessageEvent<TagsWorkerResponse | FullMetadataWorkerResponse>): void => {
-    const { id, error } = event.data;
-    const request = this.#pendingRequests.get(id);
-
-    if (!request) {
-      return;
-    }
-
-    this.#pendingRequests.delete(id);
-
-    if (error) {
-      request.reject(new Error(error));
-    } else {
-      request.resolve(event.data);
-    }
+  #handleError = (error: Error): void => {
+    console.error('Metadata worker error:', error);
+    this.#rejectPending(error);
   };
 
-  /**
-  Rejects all pending extraction requests after a worker-level error.
-  */
-  #handleError = (event: ErrorEvent): void => {
-    console.error('Worker error:', event);
-    // Reject all pending requests on catastrophic worker error
-    for (const [id, request] of this.#pendingRequests) {
-      request.reject(new Error(event.message || 'Unknown worker error'));
-      this.#pendingRequests.delete(id);
+  #rejectPending(error: Error): void {
+    this.#unavailable = error;
+    for (const reject of this.#pendingRequests) {
+      reject(error);
     }
-  };
+  }
 
   /**
-  Removes worker listeners, terminates the worker, and rejects pending work.
+  Terminates the worker and rejects pending work.
   */
   ngOnDestroy(): void {
-    if (this.#worker) {
-      this.#worker.removeEventListener('message', this.#handleMessage);
-      this.#worker.removeEventListener('error', this.#handleError);
-      this.#worker.terminate();
-    }
-
-    // Reject any pending requests
-    for (const request of this.#pendingRequests.values()) {
-      request.reject(new Error('Service was destroyed'));
-    }
-    this.#pendingRequests.clear();
+    this.#rejectPending(new Error('Service was destroyed'));
+    this.#worker.terminate();
   }
 }

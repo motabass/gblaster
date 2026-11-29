@@ -1,18 +1,6 @@
 /* eslint-disable unicorn/no-top-level-assignment-in-function */
 import type { VisualizerMode } from './visuals.service';
-
-export interface VisualsWorkerMessage {
-  canvas?: OffscreenCanvas;
-  newSize?: DOMRectReadOnly;
-  stop?: boolean;
-  visualizerOptions?: VisualizerOptions;
-  analyserData?: Uint8Array<ArrayBuffer>;
-}
-
-export interface VisualsWorkerResponse {
-  bufferReady: boolean;
-  reusableBuffer?: Uint8Array<ArrayBuffer>;
-}
+import { expose, transfer } from 'comlink';
 
 export interface BaseVisualizerOptions {
   mode: VisualizerMode;
@@ -68,88 +56,72 @@ let barkScaleBandEnergy: Float32Array;
 let sliceWidthCache: number;
 let rotation = 0;
 
-/**
-Applies worker commands and renders each received audio-analysis frame.
-@param event Message containing canvas, sizing, options, or analyser data.
-*/
-function handleMessage(event: MessageEvent<VisualsWorkerMessage>): void {
-  // message for offscreen canvas
-  if (event.data.canvas) {
-    canvas = event.data.canvas;
+const visualsWorker = {
+  setCanvas(offscreenCanvas: OffscreenCanvas): void {
+    canvas = offscreenCanvas;
     context = canvas.getContext('2d');
     canvasWidth = canvas.width;
     canvasHeight = canvas.height;
-  }
-
-  //  message for resizing canvas
-  if (event.data.newSize) {
+  },
+  resize(newSize: { width: number; height: number }): void {
     if (!context) {
       return;
     }
-    const newWidth = event.data.newSize.width;
-    const newHeight = event.data.newSize.height;
+    const newWidth = newSize.width;
+    const newHeight = newSize.height;
 
-    if (canvas.width !== newWidth || canvas.height !== newHeight) {
-      canvas.width = newWidth;
-      canvas.height = newHeight;
-
-      // Update any cached dimensions
-      canvasWidth = newWidth;
-      canvasHeight = newHeight;
-
-      barWidth = canvasWidth / meterNumber - gap;
-
-      // Pre-calculate slice width for oscilloscope
-      sliceWidthCache = canvasWidth / bufferLength;
-
-      gradient = context.createLinearGradient(0, 0, 0, canvasHeight);
-      gradient.addColorStop(1, mainColor);
-      gradient.addColorStop(0.7, peakColor);
-      gradient.addColorStop(0, peakColor);
+    if (canvas.width === newWidth && canvas.height === newHeight) {
+      return;
     }
-  }
-  // message for stopping and clearing the visualizer
-  if (context && event.data.stop) {
-    context.clearRect(0, 0, canvasWidth, canvasHeight);
-  }
+    canvas.width = newWidth;
+    canvas.height = newHeight;
 
-  // message for setting up the visualizer
-  if (event.data.visualizerOptions) {
-    setupVisualsWorkerWithOptions(event.data.visualizerOptions);
-  }
+    // Update any cached dimensions
+    canvasWidth = newWidth;
+    canvasHeight = newHeight;
 
-  // Handle analyzer data (optimized for transferable objects)
-  if (!event.data.analyserData) {
-    return;
-  }
+    barWidth = canvasWidth / meterNumber - gap;
 
-  analyserData = event.data.analyserData;
+    // Pre-calculate slice width for oscilloscope
+    sliceWidthCache = canvasWidth / bufferLength;
 
-  switch (mode) {
-    case 'osc': {
-      drawOsc();
-      break;
+    gradient = context.createLinearGradient(0, 0, 0, canvasHeight);
+    gradient.addColorStop(1, mainColor);
+    gradient.addColorStop(0.7, peakColor);
+    gradient.addColorStop(0, peakColor);
+  },
+  stop(): void {
+    if (context) {
+      context.clearRect(0, 0, canvasWidth, canvasHeight);
     }
-    case 'bars': {
-      drawBars();
-      break;
+  },
+  configure: setupVisualsWorkerWithOptions,
+  draw(data: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> {
+    analyserData = data;
+    switch (mode) {
+      case 'osc': {
+        drawOsc();
+        break;
+      }
+      case 'bars': {
+        drawBars();
+        break;
+      }
+      case 'circular-osc': {
+        drawCircularOsc();
+        break;
+      }
+      case 'circular-bars': {
+        drawCircularBars();
+        break;
+      }
     }
-    case 'circular-osc': {
-      drawCircularOsc();
-      break;
-    }
-    case 'circular-bars': {
-      drawCircularBars();
-      break;
-    }
+    return transfer(data, [data.buffer]);
   }
+};
 
-  // Notify main thread we're ready for more data, including the buffer for reuse
-  const transferList = analyserData.buffer instanceof ArrayBuffer ? [analyserData.buffer] : [];
-  postMessage({ bufferReady: true, reusableBuffer: analyserData }, { transfer: transferList });
-}
-
-addEventListener('message', handleMessage);
+export type VisualsWorker = typeof visualsWorker;
+expose(visualsWorker);
 
 /**
 Initializes visualizer state and drawing resources from the supplied options.
