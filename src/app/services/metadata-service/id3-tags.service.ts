@@ -3,7 +3,7 @@ import { Service } from '@angular/core';
 import type { IAudioMetadata, IFormat, TagPatch } from 'music-metadata';
 import { updateBuffer } from 'music-metadata';
 
-export type FullFileMetadata = Pick<IAudioMetadata, 'native' | 'format' | 'quality'> & {
+export type FullFileMetadata = Pick<IAudioMetadata, 'native' | 'format'> & {
   common: Omit<IAudioMetadata['common'], 'getArtist' | 'getArtists'>;
 };
 

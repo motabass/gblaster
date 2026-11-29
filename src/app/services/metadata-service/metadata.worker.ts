@@ -18,13 +18,13 @@ async function handleMessage(event: MessageEvent<TagsWorkerRequest | FullMetadat
 
   try {
     if (mode === 'full') {
-      const { common, native, format, quality } = await parseBlob(file, {
-        duration: true,
-        includeChapters: true,
+      const { common, native, format } = await parseBlob(file, {
+        duration: false,
+        includeChapters: false,
         skipPostHeaders: false,
         skipCovers: false
       });
-      postMessage({ id, metadata: { common: { ...common }, native, format, quality } });
+      postMessage({ id, metadata: { common: { ...common }, native, format } });
       return;
     }
     const tags = await extractTags(file);
