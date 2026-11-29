@@ -86,7 +86,7 @@
       "options": {
         "buildTarget": "gblaster:build",
         "port": 4200,
-        "staticFilePath": "dist/gblaster",
+        "staticFilePath": "dist/gblaster/browser",
         "spa": true
       }
     },

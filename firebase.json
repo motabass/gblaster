@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "public": "dist/gblaster",
+    "public": "dist/gblaster/browser",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
       {
@@ -29,7 +29,6 @@
       }
     ],
     "cleanUrls": true,
-
     "trailingSlash": false
   }
 }
