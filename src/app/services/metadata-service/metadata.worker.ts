@@ -69,7 +69,7 @@ async function extractTags(file: File): Promise<Id3Tags | undefined> {
       format: tags.format
     };
   } catch (error) {
-    console.warn(`Tags von "${file.name}" (${file.type}) konnten nicht gelesen werden:`, error);
+    console.warn(`Could not read tags from "${file.name}" (${file.type}):`, error);
     return undefined;
   }
 }

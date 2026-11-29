@@ -129,7 +129,7 @@ export class GamepadService implements OnDestroy {
   */
   #createDefaultButtonAction(buttonIndex: number): ButtonGamepadAction {
     return {
-      action: () => console.log('Button nicht zugewiesen'),
+      action: () => console.log('Button not assigned'),
       mode: 'hold',
       index: buttonIndex,
       timeout: this.#DEFAULT_TURBO_TIMEOUT,
@@ -143,8 +143,8 @@ export class GamepadService implements OnDestroy {
   */
   #createDefaultAxisAction(axisIndex: number): AxisGamepadAction {
     return {
-      positiveActionFunction: () => console.log('Positiv-Achse nicht zugewiesen'),
-      negativeActionFunction: () => console.log('Negativ-Achse nicht zugewiesen'),
+      positiveActionFunction: () => console.log('Positive axis not assigned'),
+      negativeActionFunction: () => console.log('Negative axis not assigned'),
       mode: 'hold',
       index: axisIndex,
       timeout: this.#DEFAULT_TURBO_TIMEOUT,
@@ -233,7 +233,7 @@ export class GamepadService implements OnDestroy {
     timeout = this.#DEFAULT_TURBO_TIMEOUT
   ) {
     if (!this.#buttonActions[buttonIndex].default) {
-      console.warn('Diesem Button wurde bereits eine Action zugewiesen.');
+      console.warn('An action has already been assigned to this button.');
     }
 
     this.#buttonActions[buttonIndex] = {
@@ -268,7 +268,7 @@ export class GamepadService implements OnDestroy {
     turboTimeout = this.#DEFAULT_TURBO_TIMEOUT
   ) {
     if (!this.axisActions[axisIndex].default) {
-      console.warn('Dieser Achse wurde bereits eine Action zugewiesen.');
+      console.warn('An action has already been assigned to this axis.');
     }
 
     this.axisActions[axisIndex] = {
