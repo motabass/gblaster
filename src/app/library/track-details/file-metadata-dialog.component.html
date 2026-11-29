@@ -134,7 +134,7 @@
     <button
       matButton
       type="button"
-      [disabled]="loading() || saving() || saved() || !data.track.fileHandle"
+      [disabled]="!canSave()"
       (click)="save()"
     >
       @if (saving()) {

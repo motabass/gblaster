@@ -36,21 +36,19 @@ export class LibraryService {
       // Create a Map of existing tracks by hash for quick lookup
       const existingTracksMap = new Map(currentTracks.map((t) => [t.hash, t]));
 
-      // Only create blob URLs for new tracks, reuse existing ones
+      // Only reuse the blob URL itself; preferences and cover selection are re-applied below.
       const tracksWithBlobUrls = result.map((track) => {
         const existingTrack = existingTracksMap.get(track.hash);
 
-        // If track already exists with a cached blob URL, reuse it
+        // If track already exists with a cached blob URL, preserve it for reuse.
         if (existingTrack?.cachedBlobUrl) {
-          return {
+          return this.#metadataService.applyEmbeddedCoverObjectUrls({
             ...track,
-            cachedBlobUrl: existingTrack.cachedBlobUrl,
-            coverUrl: existingTrack.coverUrl
-          };
+            cachedBlobUrl: existingTrack.cachedBlobUrl
+          });
         }
 
-        // Create blob URL only for new tracks
-        return this.#metadataService.applyEmbeddedCoverObjectUrsl(track);
+        return this.#metadataService.applyEmbeddedCoverObjectUrls(track);
       });
 
       this.#indexedDbTracks.set(tracksWithBlobUrls);

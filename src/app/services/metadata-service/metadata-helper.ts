@@ -21,7 +21,8 @@ export function ensureHttps(url: string): string {
 }
 
 /**
-Generates a hash for a file by sampling strategic portions of its content.
+Generates an MD5 hash from strategic samples of a file.
+This is a cache identifier, not a full-file integrity hash.
 @param file File whose contents should be hashed.
 @returns A hexadecimal representation of the file hash.
 */

@@ -152,6 +152,9 @@ export class FileMetadataDialogComponent implements OnInit {
       .filter((key) => !visible.has(key))
       .toSorted((a, b) => a.localeCompare(b));
   });
+  protected readonly canSave = computed(
+    () => !this.loading() && !this.saving() && !this.saved() && !this.error() && !!this.data.track.fileHandle
+  );
   protected readonly additionalSections = signal<{ title: string; entries: MetadataEntry[]; images?: CoverImage[] }[]>(
     []
   );
@@ -232,23 +235,38 @@ export class FileMetadataDialogComponent implements OnInit {
       this.#originalCommon = metadata.common;
       this.#model.set(commonMetadataFormModel(metadata.common));
       this.visibleFields.set(visibleCommonFields(metadata.common));
-      const common = Object.fromEntries(
+      const commonObjectTags = Object.fromEntries(
         Object.entries(metadata.common).filter(
-          ([key, value]) => typeof value === 'object' && !Object.hasOwn(COMMON_ARRAY_FIELDS, key)
+          ([key, value]) =>
+            key !== 'picture' &&
+            typeof value === 'object' &&
+            Object.keys(value ?? {}).length > 0 &&
+            !Object.hasOwn(COMMON_ARRAY_FIELDS, key)
         )
       );
-      const format = Object.fromEntries(Object.entries(metadata.format).filter(([key]) => key !== 'trackInfo'));
+      const formatMetadata = Object.fromEntries(Object.entries(metadata.format).filter(([key]) => key !== 'trackInfo'));
       const images = (metadata.common.picture ?? []).map((picture, index) => {
         const url = URL.createObjectURL(new Blob([new Uint8Array(picture.data)], { type: picture.format }));
         this.#imageUrls.push(url);
         const description = picture.description || picture.type || picture.name;
         return { url, alt: description ? `picture[${index}]: ${description}` : `picture[${index}]` };
       });
+      const pictureEntries = metadataEntries({
+        common: {
+          picture: (metadata.common.picture ?? []).map(({ format: mimeFormat, description, type, name }) => ({
+            format: mimeFormat,
+            description,
+            type,
+            name
+          }))
+        }
+      });
       this.additionalSections.set([
-        ...(Object.keys(common).length > 0
-          ? [{ title: 'Pictures', entries: metadataEntries({ common }), images }]
+        ...(images.length > 0 ? [{ title: 'Pictures', entries: pictureEntries, images }] : []),
+        ...(Object.keys(commonObjectTags).length > 0
+          ? [{ title: 'Common object tags', entries: metadataEntries(commonObjectTags) }]
           : []),
-        { title: 'Format', entries: metadataEntries({ format }) },
+        { title: 'Format', entries: metadataEntries({ format: formatMetadata }) },
         { title: 'Native tags', entries: metadataEntries({ native: metadata.native }) }
       ]);
     } catch (error) {

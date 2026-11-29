@@ -30,7 +30,7 @@ Edits one common metadata array using accessible Material chips.
               matChipRemove
               [attr.aria-label]="'Remove ' + value + ' from ' + label()"
             >
-              <mat-icon svgIcon="close-thick"></mat-icon>
+              <mat-icon svgIcon="close-thick" />
             </button>
           </mat-chip-row>
         }

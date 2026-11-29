@@ -94,7 +94,7 @@ async function checkAdditionalPanels(
   headers: NodeListOf<HTMLElement>
 ) {
   const sections = [
-    { title: 'Pictures', path: 'common.picture[0].format', value: 'Uint8Array (3 bytes)' },
+    { title: 'Pictures', path: 'common.picture[0].format', value: 'image/png' },
     { title: 'Format', path: 'format.tagTypes', value: 'ID3v2, ID3v1' },
     { title: 'Native tags', path: 'native.ID3[0].value', value: 'custom tag' }
   ];
@@ -217,6 +217,62 @@ describe('FileMetadataDialogComponent', () => {
     fixture.nativeElement.querySelector(':scope mat-dialog-actions button:not([mat-dialog-close])').click();
   }
 
+  function expectInitialMetadataView(): void {
+    expect(extractAllMetadata).toHaveBeenCalledWith(file);
+    expect(fixture.nativeElement.textContent).not.toContain('format.bitrate');
+    expect(scalarInputs()).toHaveLength(8);
+    expect(inputFor('title').value).toBe('<title>');
+    expect(inputFor('album').value).toBe('');
+    expect(inputFor('year').value).toBe('0');
+    expect(inputFor('bpm').value).toBe('123');
+    expect(inputFor('compilation').checked).toBe(true);
+    expect(inputFor('gapless').checked).toBe(false);
+    expect(() => inputFor('podcast')).toThrow('Missing input podcast');
+    expect(fixture.nativeElement.textContent).toContain('write them to the original audio file');
+    expect(fixture.nativeElement.querySelector('metadata-chips').textContent).toContain('Rock');
+  }
+
+  function editAdditionalFields(): void {
+    addField('mood');
+    const mood = inputFor('mood');
+    mood.value = 'Calm';
+    mood.dispatchEvent(new Event('input'));
+
+    addField('originalYear');
+    expect(inputFor('originalYear').value).toBe('');
+    addField('podcast');
+
+    const podcast = inputFor('podcast');
+    expect(podcast.checked).toBe(false);
+    podcast.click();
+    fixture.detectChanges();
+    addField('artists');
+
+    expect(podcast.checked).toBe(true);
+    expect(mood.value).toBe('Calm');
+    const artists: HTMLInputElement = fixture.nativeElement.querySelector('input[aria-label="Add artists"]');
+    artists.value = 'New artist';
+    artists.dispatchEvent(new Event('input'));
+    artists.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }));
+    fixture.detectChanges();
+  }
+
+  async function toggleAndCheckAdditionalPanels(): Promise<void> {
+    const headers: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('mat-expansion-panel-header');
+    expect(headers[0].getAttribute('aria-expanded')).toBe('true');
+    headers[0].click();
+    fixture.detectChanges();
+    expect(headers[0].getAttribute('aria-expanded')).toBe('false');
+    headers[0].click();
+    fixture.detectChanges();
+    expect(headers[0].getAttribute('aria-expanded')).toBe('true');
+    expect(inputFor('mood').value).toBe('Calm');
+    expect(inputFor('podcast').checked).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('New artist');
+    await checkAdditionalPanels(fixture, headers);
+    verifyAndReleaseImages(fixture);
+  }
+
   async function saveWithPermission(permission: 'granted' | 'denied') {
     const requestPermission = vi.fn().mockResolvedValue(permission);
     const handle = { requestPermission } as unknown as FileSystemFileHandle;
@@ -284,23 +340,11 @@ describe('FileMetadataDialogComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('title');
     });
-    expect(extractAllMetadata).toHaveBeenCalledWith(file);
-    expect(fixture.nativeElement.textContent).not.toContain('format.bitrate');
-    const inputs = scalarInputs();
-    expect(inputs).toHaveLength(8);
-    expect(inputFor('title').value).toBe('<title>');
-    expect(inputFor('album').value).toBe('');
-    expect(inputFor('year').value).toBe('0');
-    expect(inputFor('bpm').value).toBe('123');
-    expect(inputFor('compilation').checked).toBe(true);
-    expect(inputFor('gapless').checked).toBe(false);
-    expect(() => inputFor('podcast')).toThrow('Missing input podcast');
+    expectInitialMetadataView();
     expect(inputFor('title').closest('mat-form-field')?.querySelector('mat-label')?.textContent).toBe('title');
     expect(inputFor('year').closest('mat-form-field')?.querySelector('mat-label')?.textContent).toBe('year');
-    expect(fixture.nativeElement.textContent).toContain('write them to the original audio file');
     expect(fixture.nativeElement.querySelector('title')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Close');
-    expect(fixture.nativeElement.querySelector('metadata-chips').textContent).toContain('Rock');
     expect(fixture.nativeElement.querySelectorAll('input[aria-label="Add genres"]')).toHaveLength(1);
 
     const select: MatSelect = fixture.debugElement.query(By.directive(MatSelect)).componentInstance;
@@ -312,41 +356,10 @@ describe('FileMetadataDialogComponent', () => {
     expect(select.options.some((option) => option.value === 'title')).toBe(false);
     expect(select.options.some((option) => option.value === 'genres')).toBe(false);
     select.close();
-    addField('mood');
-    const mood = inputFor('mood');
-    mood.value = 'Calm';
-    mood.dispatchEvent(new Event('input'));
-    addField('originalYear');
-    expect(inputFor('originalYear').value).toBe('');
-    addField('podcast');
-    const podcast = inputFor('podcast');
-    expect(podcast.checked).toBe(false);
-    podcast.click();
-    fixture.detectChanges();
-    addField('artists');
-    expect(podcast.checked).toBe(true);
-    expect(mood.value).toBe('Calm');
-    const artists: HTMLInputElement = fixture.nativeElement.querySelector('input[aria-label="Add artists"]');
-    artists.value = 'New artist';
-    artists.dispatchEvent(new Event('input'));
-    artists.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }));
-    fixture.detectChanges();
+    editAdditionalFields();
     expect(fixture.nativeElement.textContent).toContain('New artist');
     expect(fixture.nativeElement.textContent).not.toContain('Other common fields');
-
-    const headers: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('mat-expansion-panel-header');
-    expect(headers[0].getAttribute('aria-expanded')).toBe('true');
-    headers[0].click();
-    fixture.detectChanges();
-    expect(headers[0].getAttribute('aria-expanded')).toBe('false');
-    headers[0].click();
-    fixture.detectChanges();
-    expect(headers[0].getAttribute('aria-expanded')).toBe('true');
-    expect(inputFor('mood').value).toBe('Calm');
-    expect(inputFor('podcast').checked).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('New artist');
-    await checkAdditionalPanels(fixture, headers);
-    verifyAndReleaseImages(fixture);
+    await toggleAndCheckAdditionalPanels();
   });
 
   it('does not create image URLs after the dialog is destroyed while reading metadata', async () => {
@@ -426,7 +439,7 @@ describe('FileMetadataDialogComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('metadata-chips')).toHaveLength(
       Object.keys(COMMON_ARRAY_FIELDS).length
     );
-  }, 15000);
+  }, 15_000);
 
   it('explains when there is no file handle', async () => {
     await create();
@@ -469,7 +482,7 @@ describe('FileMetadataDialogComponent', () => {
   });
 
   it('reports denied write permission without attempting to write', async () => {
-    const { requestPermission } = await saveWithPermission('denied');
+    await saveWithPermission('denied');
 
     await vi.waitFor(() => {
       fixture.detectChanges();

@@ -2,13 +2,15 @@ import type { FullFileMetadata, Id3CoverPicture, Id3Tags } from './id3-tags.serv
 import { expose } from 'comlink';
 import { parseBlob } from 'music-metadata';
 
+const parseOptions = {
+  duration: false,
+  includeChapters: false,
+  skipPostHeaders: false,
+  skipCovers: false
+} as const;
+
 async function extractAllMetadata(file: File): Promise<FullFileMetadata> {
-  const { common, native, format } = await parseBlob(file, {
-    duration: false,
-    includeChapters: false,
-    skipPostHeaders: false,
-    skipCovers: false
-  });
+  const { common, native, format } = await parseBlob(file, parseOptions);
   return { common: { ...common }, native, format };
 }
 
@@ -23,12 +25,7 @@ Extracts common tags and embedded cover art from an audio file.
 */
 async function extractTags(file: File): Promise<Id3Tags | undefined> {
   try {
-    const tags = await parseBlob(file, {
-      duration: false,
-      includeChapters: false,
-      skipPostHeaders: false,
-      skipCovers: false
-    });
+    const tags = await parseBlob(file, parseOptions);
 
     let tagsCover: Id3CoverPicture | undefined;
     if (tags.common.picture?.length) {

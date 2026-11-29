@@ -210,7 +210,7 @@ export class PlayerService {
   */
   async #extractAndSetCoverColors(track: Track) {
     try {
-      const augmentedMeta = this.#metadataService.applyEmbeddedCoverObjectUrsl(track.metadata);
+      const augmentedMeta = this.#metadataService.applyEmbeddedCoverObjectUrls(track.metadata);
       const coverUrl = augmentedMeta.coverUrl?.originalUrl;
 
       if (coverUrl && coverUrl !== 'assets/icons/record.svg') {

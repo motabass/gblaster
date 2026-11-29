@@ -1,3 +1,4 @@
+import type { WritableSignal } from '@angular/core';
 import { inject, Service, signal } from '@angular/core';
 import { NgxIndexedDBService } from 'ngx-indexed-db';
 import { LocalStorageService } from 'ngx-webstorage';
@@ -98,8 +99,7 @@ export class MetadataService {
   @param value Whether remote metadata lookup should be enabled.
   */
   setUseWebMetainfos(value: boolean) {
-    this.#useWebMetainfos.set(value);
-    this.#localStorageService.store('useWebMetainfos', value);
+    this.#setPreference(this.#useWebMetainfos, 'useWebMetainfos', value);
   }
 
   /**
@@ -107,8 +107,7 @@ export class MetadataService {
   @param value Whether embedded cover art should be enabled.
   */
   setUseTagEmbeddedPicture(value: boolean) {
-    this.#useTagEmbeddedPicture.set(value);
-    this.#localStorageService.store('useTagEmbeddedPicture', value);
+    this.#setPreference(this.#useTagEmbeddedPicture, 'useTagEmbeddedPicture', value);
   }
 
   /**
@@ -116,8 +115,16 @@ export class MetadataService {
   @param value Whether embedded artwork should take precedence.
   */
   setPreferTagEmbeddedPicture(value: boolean) {
-    this.#preferTagEmbeddedPicture.set(value);
-    this.#localStorageService.store('preferTagEmbeddedPicture', value);
+    this.#setPreference(this.#preferTagEmbeddedPicture, 'preferTagEmbeddedPicture', value);
+  }
+
+  #setPreference(
+    preference: WritableSignal<boolean>,
+    storageKey: 'useWebMetainfos' | 'useTagEmbeddedPicture' | 'preferTagEmbeddedPicture',
+    value: boolean
+  ): void {
+    preference.set(value);
+    this.#localStorageService.store(storageKey, value);
   }
 
   /**
@@ -171,11 +178,20 @@ export class MetadataService {
       throw new Error(`Could not read updated tags from "${fileData.file.name}".`);
     }
 
+    const remoteCoverUrl =
+      (await this.#fetchRemoteCoverUrls(fileData.file.name, tags)) ??
+      (previous.cachedBlobUrl
+        ? { thumbUrl: this.#PLACEHOLDER_URL, originalUrl: this.#PLACEHOLDER_URL }
+        : previous.coverUrl);
+    this.revokeBlobUrlForTrack(previous);
+
     const metadata: IndexedDbTrackMetadata = {
       ...previous,
       hash,
       fileName: fileData.file.name,
       fileHandle: fileData.fileHandle,
+      coverUrl: remoteCoverUrl,
+      embeddedPicture: tags.picture,
       artist: tags.artist,
       title: tags.title,
       track: tags.track?.no?.toString(),
@@ -183,8 +199,9 @@ export class MetadataService {
       year: tags.year,
       format: tags.format
     };
-    await this.#addMetadataToIndexedDb(metadata);
-    return metadata;
+    const metadataWithCover = this.applyEmbeddedCoverObjectUrls(metadata);
+    await this.#addMetadataToIndexedDb(metadataWithCover);
+    return metadataWithCover;
   }
 
   /**
@@ -195,7 +212,7 @@ export class MetadataService {
     const metadataToStore = { ...metadata };
     // Never persist cachedBlobUrl - blob URLs are session-specific
     delete metadataToStore.cachedBlobUrl;
-    await firstValueFrom(this.#indexedDBService.add('library', metadataToStore));
+    await firstValueFrom(this.#indexedDBService.update('library', metadataToStore));
   }
 
   /**
@@ -211,7 +228,17 @@ export class MetadataService {
     );
 
     if (metadataCache) {
-      const metadata = this.applyEmbeddedCoverObjectUrsl(metadataCache);
+      const cachedMetadata: IndexedDbTrackMetadata = {
+        ...metadataCache,
+        fileName: fileData.file.name,
+        fileHandle: fileData.fileHandle
+      };
+      const metadataWithCover = this.applyEmbeddedCoverObjectUrls(cachedMetadata);
+      const metadata: IndexedDbTrackMetadata = {
+        ...metadataWithCover,
+        fileName: fileData.file.name,
+        fileHandle: fileData.fileHandle
+      };
       return { metadata, fromCache: true };
     }
 
@@ -250,7 +277,7 @@ export class MetadataService {
       format: tags.format
     };
 
-    return { metadata: this.applyEmbeddedCoverObjectUrsl(metadata), fromCache: false };
+    return { metadata: this.applyEmbeddedCoverObjectUrls(metadata), fromCache: false };
   }
 
   /**
@@ -293,7 +320,7 @@ export class MetadataService {
   Applies a cached or newly created object URL for preferred embedded art.
   @param meta Track metadata to update with embedded artwork.
   */
-  applyEmbeddedCoverObjectUrsl(meta: TrackMetadata): TrackMetadata {
+  applyEmbeddedCoverObjectUrls(meta: TrackMetadata): TrackMetadata {
     const embeddedPicture = meta.embeddedPicture;
     if (!embeddedPicture || !this.#shouldUseEmbeddedPicture(meta)) {
       return meta;
@@ -336,7 +363,14 @@ export class MetadataService {
       return;
     }
 
-    URL.revokeObjectURL(track.cachedBlobUrl);
+    const cachedBlobUrl = track.cachedBlobUrl;
+    URL.revokeObjectURL(cachedBlobUrl);
     track.cachedBlobUrl = undefined;
+    if (track.coverUrl.thumbUrl === cachedBlobUrl) {
+      track.coverUrl.thumbUrl = this.#PLACEHOLDER_URL;
+    }
+    if (track.coverUrl.originalUrl === cachedBlobUrl) {
+      track.coverUrl.originalUrl = this.#PLACEHOLDER_URL;
+    }
   }
 }

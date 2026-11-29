@@ -52,7 +52,7 @@ describe('LibraryService', () => {
         {
           provide: MetadataService,
           useValue: {
-            applyEmbeddedCoverObjectUrsl: vi.fn((track: IndexedDbTrackMetadata) => track),
+            applyEmbeddedCoverObjectUrls: vi.fn((track: IndexedDbTrackMetadata) => track),
             updateTrackMetadataAfterWrite,
             revokeBlobUrlForTrack,
             revokeBlobUrlsForTracks
