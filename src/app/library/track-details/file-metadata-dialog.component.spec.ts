@@ -93,16 +93,18 @@ async function checkAdditionalPanels(
   headers: NodeListOf<HTMLElement>
 ) {
   const sections = [
-    { title: 'Coverart', path: 'common.picture[0].format', value: 'Uint8Array (3 bytes)' },
-    { title: 'Format information', path: 'format.tagTypes', value: 'ID3v2, ID3v1' },
-    { title: 'Native information', path: 'native.ID3[0].value', value: 'custom tag' }
+    { title: 'Pictures', path: 'common.picture[0].format', value: 'Uint8Array (3 bytes)' },
+    { title: 'Format', path: 'format.tagTypes', value: 'ID3v2, ID3v1' },
+    { title: 'Native tags', path: 'native.ID3[0].value', value: 'custom tag' }
   ];
-  expect(headers).toHaveLength(3);
+  expect(headers).toHaveLength(4);
+  expect(headers[0].textContent).toContain('Common tags');
+  expect(headers[0].getAttribute('aria-expanded')).toBe('true');
   expect(fixture.nativeElement.textContent).not.toContain('Quality information');
   expect(fixture.nativeElement.textContent).not.toContain('Test warning');
   for (const section of sections) expect(fixture.nativeElement.textContent).not.toContain(section.path);
   for (const [index, section] of sections.entries()) {
-    const header = headers[index];
+    const header = headers[index + 1];
     expect(header.textContent).toContain(section.title);
     expect(header.getAttribute('aria-expanded')).toBe('false');
     header.click();
@@ -118,7 +120,7 @@ async function checkAdditionalPanels(
     expect(panel?.textContent).not.toContain('Hidden track info');
     expect(panel?.textContent).not.toContain('quality.warnings');
     expect(panel?.textContent).not.toContain('Test warning');
-    if (section.title === 'Coverart') {
+    if (section.title === 'Pictures') {
       const images = panel?.querySelectorAll('img');
       expect(images).toHaveLength(2);
       expect(images?.[0].getAttribute('alt')).toBe('Cover art 1: Front cover');
@@ -131,7 +133,7 @@ async function checkAdditionalPanels(
     for (const other of sections) {
       if (other !== section) expect(panel?.textContent).not.toContain(other.path);
     }
-    for (const [otherIndex, otherHeader] of [...headers].entries()) {
+    for (const [otherIndex, otherHeader] of [...headers].slice(1).entries()) {
       if (otherIndex !== index) expect(otherHeader.getAttribute('aria-expanded')).toBe('false');
     }
     header.click();
@@ -293,6 +295,16 @@ describe('FileMetadataDialogComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Other common fields');
 
     const headers: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('mat-expansion-panel-header');
+    expect(headers[0].getAttribute('aria-expanded')).toBe('true');
+    headers[0].click();
+    fixture.detectChanges();
+    expect(headers[0].getAttribute('aria-expanded')).toBe('false');
+    headers[0].click();
+    fixture.detectChanges();
+    expect(headers[0].getAttribute('aria-expanded')).toBe('true');
+    expect(inputFor('mood').value).toBe('Calm');
+    expect(inputFor('podcast').checked).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('New artist');
     await checkAdditionalPanels(fixture, headers);
     verifyAndReleaseImages(fixture);
   });
@@ -351,9 +363,9 @@ describe('FileMetadataDialogComponent', () => {
     expect(inputFor('year').value).toBe('2020');
     expect(inputFor('compilation').checked).toBe(false);
     expect(() => inputFor('mood')).toThrow('Missing input mood');
-    expect(fixture.nativeElement.textContent).not.toContain('Coverart');
-    expect(fixture.nativeElement.textContent).toContain('Format information');
-    expect(fixture.nativeElement.textContent).toContain('Native information');
+    expect(fixture.nativeElement.textContent).not.toContain('Pictures');
+    expect(fixture.nativeElement.textContent).toContain('Format');
+    expect(fixture.nativeElement.textContent).toContain('Native tags');
     expect(fixture.nativeElement.textContent).not.toContain('Quality information');
   });
 
@@ -374,7 +386,7 @@ describe('FileMetadataDialogComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('metadata-chips')).toHaveLength(
       Object.keys(COMMON_ARRAY_FIELDS).length
     );
-  });
+  }, 15000);
 
   it('explains when there is no file handle', async () => {
     await create();

@@ -184,14 +184,14 @@ export class FileMetadataDialogComponent implements OnInit {
         const url = URL.createObjectURL(new Blob([new Uint8Array(picture.data)], { type: picture.format }));
         this.#imageUrls.push(url);
         const description = picture.description || picture.type || picture.name;
-        return { url, alt: description ? `Cover art ${index + 1}: ${description}` : `Cover art ${index + 1}` };
+        return { url, alt: description ? `picture[${index}]: ${description}` : `picture[${index}]` };
       });
       this.additionalSections.set([
         ...(Object.keys(common).length > 0
-          ? [{ title: 'Coverart', entries: metadataEntries({ common }), images }]
+          ? [{ title: 'Pictures', entries: metadataEntries({ common }), images }]
           : []),
-        { title: 'Format information', entries: metadataEntries({ format }) },
-        { title: 'Native information', entries: metadataEntries({ native: metadata.native }) }
+        { title: 'Format', entries: metadataEntries({ format }) },
+        { title: 'Native tags', entries: metadataEntries({ native: metadata.native }) }
       ]);
     } catch (error) {
       console.error('Could not read file metadata:', error);
