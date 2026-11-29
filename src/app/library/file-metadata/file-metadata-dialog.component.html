@@ -60,7 +60,7 @@
 <mat-dialog-actions align="end">
   @if (!error()) {
     <button
-      matButton
+      mat-flat-button
       type="button"
       [disabled]="!canSave()"
       (click)="save()"
@@ -73,7 +73,7 @@
     </button>
   }
   <button
-    matButton
+    mat-button
     type="button"
     mat-dialog-close
     [disabled]="saving()"

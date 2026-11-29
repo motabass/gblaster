@@ -34,8 +34,7 @@ export class LibraryTrackDetailsComponent {
       FileMetadataDialogComponent,
       {
         data: { track, file },
-        width: '800px',
-        maxWidth: '95vw'
+        disableClose: true
       }
     );
     dialogRef.afterClosed().subscribe((updatedTrack) => {

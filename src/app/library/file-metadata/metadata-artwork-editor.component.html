@@ -41,7 +41,7 @@
           }
         </dl>
         <button
-          matButton
+          mat-button
           type="button"
           [attr.aria-label]="`Remove ${image.alt}`"
           (click)="removePicture(image.id, searchArtworkButton)"
@@ -109,7 +109,7 @@
                 </div>
               </dl>
               <button
-                matButton
+                mat-flat-button
                 type="button"
                 [attr.aria-label]="`Add cover for ${result.album} by ${result.artist} from ${result.source}`"
                 [disabled]="downloading().has(`${result.source}:${result.id}`)"
