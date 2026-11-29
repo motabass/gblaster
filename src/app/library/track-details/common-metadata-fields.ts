@@ -102,18 +102,69 @@ export const COMMON_SCALAR_FIELDS = {
 
 export type CommonScalarKey = keyof typeof COMMON_SCALAR_FIELDS;
 
+type ArrayKind<T> = NonNullable<T> extends string[] ? 'text' : NonNullable<T> extends number[] ? 'number' : never;
+
+type ArrayFields = {
+  [K in keyof ICommonTagsResult as ArrayKind<ICommonTagsResult[K]> extends never ? never : K]-?: ArrayKind<
+    ICommonTagsResult[K]
+  >;
+};
+
+export const COMMON_ARRAY_FIELDS = {
+  artists: 'text',
+  albumArtists: 'text',
+  genres: 'text',
+  composers: 'text',
+  lyricists: 'text',
+  writers: 'text',
+  conductors: 'text',
+  remixers: 'text',
+  arrangers: 'text',
+  engineers: 'text',
+  publishers: 'text',
+  producers: 'text',
+  djMixers: 'text',
+  mixers: 'text',
+  technicians: 'text',
+  labels: 'text',
+  subtitles: 'text',
+  description: 'text',
+  discSubtitle: 'text',
+  catalogNumber: 'text',
+  releaseType: 'text',
+  isrcs: 'text',
+  mbComposerId: 'text',
+  mbOriginalArtistId: 'text',
+  directors: 'text',
+  mbArtistId: 'text',
+  mbAlbumArtistId: 'text',
+  'performer:instrument': 'text',
+  notes: 'text',
+  discogsArtistId: 'number',
+  replayGainTrackMinMax: 'number',
+  replayGainAlbumMinMax: 'number',
+  categories: 'text',
+  keywords: 'text'
+} satisfies ArrayFields;
+
+export type CommonArrayKey = keyof typeof COMMON_ARRAY_FIELDS;
+export type CommonFieldKey = CommonScalarKey | CommonArrayKey;
+
 const ALWAYS_VISIBLE_FIELDS: readonly CommonScalarKey[] = ['title', 'artist', 'album', 'trackNumber', 'year'];
 
 /**
 Keeps the initial field placement stable while the user edits.
 */
-export function visibleCommonFields(common: ICommonTagsResult): Set<CommonScalarKey> {
-  const visible = new Set(ALWAYS_VISIBLE_FIELDS);
+export function visibleCommonFields(common: ICommonTagsResult): Set<CommonFieldKey> {
+  const visible = new Set<CommonFieldKey>(ALWAYS_VISIBLE_FIELDS);
   for (const key of Object.keys(COMMON_SCALAR_FIELDS) as CommonScalarKey[]) {
     const value = common[key];
     if (value !== undefined && value !== '') {
       visible.add(key);
     }
+  }
+  for (const key of Object.keys(COMMON_ARRAY_FIELDS) as CommonArrayKey[]) {
+    if (common[key]?.length) visible.add(key);
   }
   return visible;
 }
@@ -122,13 +173,14 @@ export interface CommonMetadataFormModel {
   text: { key: CommonScalarKey; value: string }[];
   number: { key: CommonScalarKey; value: number | null }[];
   boolean: { key: CommonScalarKey; value: boolean }[];
+  arrays: { key: CommonArrayKey; kind: 'text' | 'number'; value: (string | number)[] }[];
 }
 
 /**
 Creates an independent editable model, including fields missing from the file.
 */
 export function commonMetadataFormModel(common: ICommonTagsResult): CommonMetadataFormModel {
-  const model: CommonMetadataFormModel = { text: [], number: [], boolean: [] };
+  const model: CommonMetadataFormModel = { text: [], number: [], boolean: [], arrays: [] };
   for (const key of Object.keys(COMMON_SCALAR_FIELDS) as CommonScalarKey[]) {
     const value = common[key];
     const kind = COMMON_SCALAR_FIELDS[key];
@@ -139,6 +191,9 @@ export function commonMetadataFormModel(common: ICommonTagsResult): CommonMetada
     } else {
       model.boolean.push({ key, value: value === true });
     }
+  }
+  for (const key of Object.keys(COMMON_ARRAY_FIELDS) as CommonArrayKey[]) {
+    model.arrays.push({ key, kind: COMMON_ARRAY_FIELDS[key], value: [...(common[key] ?? [])] });
   }
   return model;
 }

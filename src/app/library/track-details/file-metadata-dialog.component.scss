@@ -21,29 +21,9 @@ button[mat-dialog-close] {
 }
 
 .common-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  align-items: center;
-  gap: 1rem;
+  display: block;
+  width: 100%;
   padding-block: 0.4rem;
-}
-
-.common-field span {
-  overflow-wrap: anywhere;
-}
-
-.common-field input:not([type='checkbox']) {
-  min-width: 0;
-  padding: 0.5rem;
-  color: light-dark(#1a1a1a, #fff);
-  background-color: light-dark(#fff, #212121);
-  border: 1px solid light-dark(#555, #bbb);
-  border-radius: 4px;
-}
-
-.common-field input[type='checkbox'] {
-  width: 1.25rem;
-  height: 1.25rem;
 }
 
 mat-expansion-panel {
@@ -55,8 +35,7 @@ mat-expansion-panel {
   margin-block: 1rem;
 }
 
-.metadata-entry,
-.common-field {
+.metadata-entry {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 1rem;

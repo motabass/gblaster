@@ -2,7 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Id3TagsService } from '../../services/metadata-service/id3-tags.service';
 import { FileMetadataDialogComponent, metadataEntries } from './file-metadata-dialog.component';
-import { COMMON_SCALAR_FIELDS, commonMetadataFormModel, visibleCommonFields } from './common-metadata-fields';
+import {
+  COMMON_ARRAY_FIELDS,
+  COMMON_SCALAR_FIELDS,
+  commonMetadataFormModel,
+  visibleCommonFields
+} from './common-metadata-fields';
 
 describe('commonMetadataFormModel', () => {
   it('creates every supported scalar field and preserves empty and falsy values', () => {
@@ -19,11 +24,30 @@ describe('commonMetadataFormModel', () => {
   });
 
   it('shows the five essential fields and present values, including zero and false', () => {
-    const visible = visibleCommonFields({ albumArtist: 'Artist', bpm: 0, compilation: false, mood: '' });
+    const visible = visibleCommonFields({
+      albumArtist: 'Artist',
+      bpm: 0,
+      compilation: false,
+      mood: '',
+      genres: ['Rock']
+    });
     expect([...visible]).toEqual(expect.arrayContaining(['title', 'artist', 'album', 'trackNumber', 'year']));
     expect([...visible]).toEqual(expect.arrayContaining(['albumArtist', 'bpm', 'compilation']));
     expect(visible.has('mood')).toBe(false);
     expect(visible.has('podcast')).toBe(false);
+    expect(visible.has('genres')).toBe(true);
+    expect(visible.has('artists')).toBe(false);
+  });
+
+  it('creates independent models for every supported primitive array', () => {
+    const genres = ['Rock', 'Rock'];
+    const model = commonMetadataFormModel({ genres, discogsArtistId: [0, 123] });
+    expect(model.arrays).toHaveLength(Object.keys(COMMON_ARRAY_FIELDS).length);
+    expect(model.arrays).toContainEqual({ key: 'genres', kind: 'text', value: ['Rock', 'Rock'] });
+    expect(model.arrays).toContainEqual({ key: 'discogsArtistId', kind: 'number', value: [0, 123] });
+    expect(model.arrays).toContainEqual({ key: 'artists', kind: 'text', value: [] });
+    model.arrays.find((field) => field.key === 'genres')?.value.push('Jazz');
+    expect(genres).toEqual(['Rock', 'Rock']);
   });
 });
 
@@ -53,6 +77,23 @@ describe('FileMetadataDialogComponent', () => {
   const file = new File(['audio'], 'song.mp3');
   let extractAllMetadata: ReturnType<typeof vi.fn>;
   let fixture: ComponentFixture<FileMetadataDialogComponent>;
+
+  function scalarInputs(): HTMLInputElement[] {
+    return [
+      ...fixture.nativeElement.querySelectorAll(
+        ':scope mat-form-field.common-field input, :scope mat-checkbox.common-field input'
+      )
+    ];
+  }
+
+  function inputFor(key: string): HTMLInputElement {
+    const input = scalarInputs().find((item) => {
+      const field = item.closest('mat-form-field, mat-checkbox');
+      return (field?.querySelector('mat-label') ?? field?.querySelector('label'))?.textContent?.trim() === key;
+    });
+    if (!input) throw new Error(`Missing input ${key}`);
+    return input;
+  }
 
   async function create(filePromise?: Promise<File>) {
     extractAllMetadata = vi.fn().mockResolvedValue({
@@ -92,12 +133,7 @@ describe('FileMetadataDialogComponent', () => {
     });
     expect(extractAllMetadata).toHaveBeenCalledWith(file);
     expect(fixture.nativeElement.textContent).not.toContain('format.bitrate');
-    const inputs: NodeListOf<HTMLInputElement> = fixture.nativeElement.querySelectorAll(':scope .common-field input');
-    const inputFor = (key: string): HTMLInputElement => {
-      const input = [...inputs].find((item) => item.closest('label')?.textContent?.trim() === key);
-      if (!input) throw new Error(`Missing input ${key}`);
-      return input;
-    };
+    const inputs = scalarInputs();
     expect(inputs).toHaveLength(8);
     expect(inputFor('title').value).toBe('<title>');
     expect(inputFor('album').value).toBe('');
@@ -105,10 +141,14 @@ describe('FileMetadataDialogComponent', () => {
     expect(inputFor('bpm').value).toBe('123');
     expect(inputFor('compilation').checked).toBe(true);
     expect(inputFor('gapless').checked).toBe(false);
-    expect([...inputs].some((item) => item.closest('label')?.textContent?.trim() === 'podcast')).toBe(false);
+    expect(() => inputFor('podcast')).toThrow('Missing input podcast');
+    expect(inputFor('title').closest('mat-form-field')?.querySelector('mat-label')?.textContent).toBe('title');
+    expect(inputFor('year').closest('mat-form-field')?.querySelector('mat-label')?.textContent).toBe('year');
     expect(fixture.nativeElement.textContent).toContain('Changes are temporary');
     expect(fixture.nativeElement.querySelector('title')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Close');
+    expect(fixture.nativeElement.querySelector('metadata-chips').textContent).toContain('Rock');
+    expect(fixture.nativeElement.querySelectorAll('input[aria-label="Add genres"]')).toHaveLength(1);
 
     const headers: NodeListOf<HTMLElement> = fixture.nativeElement.querySelectorAll('mat-expansion-panel-header');
     const otherFieldsHeader = headers[0];
@@ -119,18 +159,20 @@ describe('FileMetadataDialogComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(otherFieldsHeader.getAttribute('aria-expanded')).toBe('true');
-    const allInputs: NodeListOf<HTMLInputElement> =
-      fixture.nativeElement.querySelectorAll(':scope .common-field input');
+    const allInputs = scalarInputs();
     expect(allInputs).toHaveLength(Object.keys(COMMON_SCALAR_FIELDS).length);
-    const podcast = [...allInputs].find((item) => item.closest('label')?.textContent?.trim() === 'podcast');
-    expect(podcast?.checked).toBe(false);
-    podcast?.click();
+    expect(fixture.nativeElement.querySelectorAll('metadata-chips')).toHaveLength(
+      Object.keys(COMMON_ARRAY_FIELDS).length
+    );
+    const podcast = inputFor('podcast');
+    expect(podcast.checked).toBe(false);
+    podcast.click();
     fixture.detectChanges();
     otherFieldsHeader.click();
     fixture.detectChanges();
     otherFieldsHeader.click();
     fixture.detectChanges();
-    expect(podcast?.checked).toBe(true);
+    expect(podcast.checked).toBe(true);
 
     const header = headers[1];
     expect(header.getAttribute('aria-expanded')).toBe('false');
@@ -147,8 +189,8 @@ describe('FileMetadataDialogComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('custom tag');
     expect(fixture.nativeElement.textContent).toContain('quality.warnings[0].message');
     expect(fixture.nativeElement.textContent).toContain('Test warning');
-    expect(fixture.nativeElement.textContent).toContain('common.genres[0]');
-    expect(fixture.nativeElement.textContent).toContain('Rock');
+    expect(fixture.nativeElement.textContent).not.toContain('common.genres[0]');
+    expect(fixture.nativeElement.textContent).toContain('common.picture[0].format');
     expect(fixture.nativeElement.textContent).toContain('Uint8Array (3 bytes)');
     header.click();
     fixture.detectChanges();
@@ -170,14 +212,6 @@ describe('FileMetadataDialogComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelectorAll(':scope .common-field input').length).toBeGreaterThan(0);
     });
-    const inputFor = (key: string): HTMLInputElement => {
-      const labels: NodeListOf<HTMLLabelElement> = fixture.nativeElement.querySelectorAll('.common-field');
-      const input = [...labels]
-        .find((label) => label.querySelector('span')?.textContent?.trim() === key)
-        ?.querySelector('input');
-      if (!input) throw new Error(`Missing input ${key}`);
-      return input;
-    };
     const title = inputFor('title');
     title.value = 'Changed';
     title.dispatchEvent(new Event('input'));

@@ -17,7 +17,11 @@
       [ngTemplateOutletContext]="{ $implicit: true }"
     />
     @if (
-      visibleFields().size < commonFields().text.length + commonFields().number.length + commonFields().boolean.length
+      visibleFields().size <
+      commonFields().text.length +
+        commonFields().number.length +
+        commonFields().boolean.length +
+        commonFields().arrays.length
     ) {
       <mat-expansion-panel>
         <mat-expansion-panel-header>
@@ -37,36 +41,53 @@
     >
       @for (field of commonFields().text; track field.key) {
         @if (visibleFields().has(field.key) === visible) {
-          <label class="common-field">
-            <span>{{ field.key }}</span>
+          <mat-form-field
+            class="common-field"
+            appearance="outline"
+          >
+            <mat-label>{{ field.key }}</mat-label>
             <input
+              matInput
               type="text"
               [formField]="commonForm.text[$index].value"
             />
-          </label>
+          </mat-form-field>
         }
       }
       @for (field of commonFields().number; track field.key) {
         @if (visibleFields().has(field.key) === visible) {
-          <label class="common-field">
-            <span>{{ field.key }}</span>
+          <mat-form-field
+            class="common-field"
+            appearance="outline"
+          >
+            <mat-label>{{ field.key }}</mat-label>
             <input
+              matInput
               type="number"
               step="any"
               [formField]="commonForm.number[$index].value"
             />
-          </label>
+          </mat-form-field>
         }
       }
       @for (field of commonFields().boolean; track field.key) {
         @if (visibleFields().has(field.key) === visible) {
-          <label class="common-field">
-            <span>{{ field.key }}</span>
-            <input
-              type="checkbox"
-              [formField]="commonForm.boolean[$index].value"
-            />
-          </label>
+          <mat-checkbox
+            class="common-field"
+            [checked]="commonForm.boolean[$index].value().value()"
+            (change)="commonForm.boolean[$index].value().value.set($event.checked)"
+            >{{ field.key }}</mat-checkbox
+          >
+        }
+      }
+      @for (field of commonFields().arrays; track field.key) {
+        @if (visibleFields().has(field.key) === visible) {
+          <metadata-chips
+            class="common-field"
+            [label]="field.key"
+            [kind]="field.kind"
+            [field]="commonForm.arrays[$index].value"
+          />
         }
       }
     </ng-template>

@@ -2,6 +2,9 @@ import type { OnInit } from '@angular/core';
 import { Component, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatButton } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
 import { form, FormField } from '@angular/forms/signals';
 import {
   MAT_DIALOG_DATA,
@@ -18,7 +21,8 @@ import {
   MatExpansionPanelTitle
 } from '@angular/material/expansion';
 import { Id3TagsService } from '../../services/metadata-service/id3-tags.service';
-import { commonMetadataFormModel, visibleCommonFields } from './common-metadata-fields';
+import { COMMON_ARRAY_FIELDS, commonMetadataFormModel, visibleCommonFields } from './common-metadata-fields';
+import { MetadataChipsComponent } from './metadata-chips.component';
 
 export interface FileMetadataDialogData {
   fileName: string;
@@ -92,7 +96,12 @@ Shows metadata freshly read from the selected file.
     MatExpansionPanelTitle,
     MatExpansionPanelContent,
     FormField,
-    NgTemplateOutlet
+    NgTemplateOutlet,
+    MetadataChipsComponent,
+    MatFormField,
+    MatLabel,
+    MatInput,
+    MatCheckbox
   ],
   templateUrl: './file-metadata-dialog.component.html',
   styleUrl: './file-metadata-dialog.component.scss'
@@ -122,7 +131,9 @@ export class FileMetadataDialogComponent implements OnInit {
       this.#model.set(commonMetadataFormModel(metadata.common));
       this.visibleFields.set(visibleCommonFields(metadata.common));
       const common = Object.fromEntries(
-        Object.entries(metadata.common).filter(([, value]) => typeof value === 'object')
+        Object.entries(metadata.common).filter(
+          ([key, value]) => typeof value === 'object' && !Object.hasOwn(COMMON_ARRAY_FIELDS, key)
+        )
       );
       const details = {
         ...(Object.keys(common).length > 0 && { common }),
