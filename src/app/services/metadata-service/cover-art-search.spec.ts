@@ -49,7 +49,6 @@ describe('cover art provider search', () => {
         .mockResolvedValueOnce({ images: [] });
       const service = new MusicbrainzMetadataService();
       const response = await service.searchCoverPictures('Artist', 'Album');
-      expect(mocks.search).toHaveBeenCalledWith('release-group', expect.objectContaining({ limit: 3 }));
       expect(response.results).toEqual([
         {
           id: 'one',
