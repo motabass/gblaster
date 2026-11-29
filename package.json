@@ -51,7 +51,7 @@
     "update:nx": "nx migrate latest",
     "migrate": "nx migrate --run-migrations=migrations.json",
     "release": "pnpm exec release-it --ci",
-    "optimize:icons": "ts-node --project tools/tsconfig.tools.json tools/optimize-icons.ts",
+    "optimize:icons": "node tools/optimize-icons.mts",
     "build:stats:gblaster": "pnpm run build:prod -- --stats-json --named-chunks",
     "analyze:treemap:gblaster": "esbuild-visualizer --template treemap --metadata ./dist/gblaster/stats.json --filename docs/analyzer-report-treemap.html",
     "analyze:sunburst:gblaster": "esbuild-visualizer --template sunburst --metadata ./dist/gblaster/stats.json --filename docs/analyzer-report-sunburst.html",

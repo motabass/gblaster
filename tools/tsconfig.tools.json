@@ -9,5 +9,5 @@
     "types": ["node"],
     "verbatimModuleSyntax": false
   },
-  "include": ["**/*.ts"]
+  "include": ["**/*.mts"]
 }
