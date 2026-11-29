@@ -11,7 +11,7 @@ import { PlayerService } from '../player.service';
 import { AudioService } from '../../services/audio/audio.service';
 import { gamepadAxes, gamepadButtons, GamepadService } from '../../services/gamepad.service';
 import { KeyboardService } from '../../services/keyboard/keyboard-service';
-import { ProgressService } from '../../services/metadata-service/progress.service';
+import { ProgressService } from '../../services/progress.service';
 import { formatSecondsAsClock } from '../../shared-components/time/time.helper';
 
 /**

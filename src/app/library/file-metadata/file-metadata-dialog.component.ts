@@ -18,7 +18,7 @@ import {
   MatExpansionPanelTitle
 } from '@angular/material/expansion';
 import type { ICommonTagsResult, IPicture } from 'music-metadata';
-import { Id3TagsService } from '../../services/metadata-service/id3-tags.service';
+import { MediaTagsService } from '../../services/media-tags/media-tags.service';
 import type { IndexedDbTrackMetadata } from '../../services/metadata-service/metadata.service';
 import { LibraryService } from '../library.service';
 import { COMMON_ARRAY_FIELDS, commonMetadataFormModel, visibleCommonFields } from './common-metadata-fields';
@@ -58,7 +58,7 @@ Shows metadata freshly read from the selected file.
 })
 export class FileMetadataDialogComponent implements OnInit {
   protected readonly data = inject<FileMetadataDialogData>(MAT_DIALOG_DATA);
-  readonly #tagsService = inject(Id3TagsService);
+  readonly #tagsService = inject(MediaTagsService);
   readonly #libraryService = inject(LibraryService);
   readonly #dialogRef = inject(MatDialogRef<FileMetadataDialogComponent, IndexedDbTrackMetadata>);
   readonly #destroyRef = inject(DestroyRef);

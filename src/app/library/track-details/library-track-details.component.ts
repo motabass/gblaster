@@ -4,7 +4,10 @@ import { MatDialog } from '@angular/material/dialog';
 import { BitratePipe } from '../../player/cover-display/bitrate.pipe';
 import { TimePipe } from '../../shared-components/time/time.pipe';
 import type { IndexedDbTrackMetadata } from '../../services/metadata-service/metadata.service';
-import { FileMetadataDialogComponent, type FileMetadataDialogData } from './file-metadata-dialog.component';
+import {
+  FileMetadataDialogComponent,
+  type FileMetadataDialogData
+} from '../file-metadata/file-metadata-dialog.component';
 
 /**
 Displays metadata details for a selected library track.

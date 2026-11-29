@@ -1,10 +1,10 @@
 import { computed, DestroyRef, effect, inject, Service, signal } from '@angular/core';
 import { LocalStorageService } from 'ngx-webstorage';
-import { FileLoaderService } from '../services/file-loader-service/file-loader.service';
+import { FileLoaderService } from '../services/file-loader/file-loader.service';
 import type { Track } from '../services/metadata-service/metadata.service';
 import { MetadataService } from '../services/metadata-service/metadata.service';
-import type { FileData } from '../services/file-loader-service/file-loader.helpers';
-import { ALLOWED_MIMETYPES } from '../services/file-loader-service/file-loader.helpers';
+import type { FileData } from '../services/file-loader/file-loader.helpers';
+import { ALLOWED_MIMETYPES } from '../services/file-loader/file-loader.helpers';
 import { ThemeService } from '../services/theme/theme.service';
 import { WakelockService } from '../services/wakelock.service';
 import { MediaSessionService } from '../services/media-session.service';

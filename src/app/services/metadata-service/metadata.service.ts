@@ -3,13 +3,13 @@ import { inject, Service, signal } from '@angular/core';
 import { NgxIndexedDBService } from 'ngx-indexed-db';
 import { LocalStorageService } from 'ngx-webstorage';
 import { firstValueFrom } from 'rxjs';
-import type { Id3CoverPicture, Id3Tags } from './id3-tags.service';
-import { Id3TagsService } from './id3-tags.service';
-import { LastfmMetadataService } from './lastfm-metadata.service';
-import { MusicbrainzService } from './musicbrainz.service';
-import type { FileData } from '../file-loader-service/file-loader.helpers';
+import type { MediaTags, MediaTagsCoverPicture } from '../media-tags/media-tags.service';
+import { MediaTagsService } from '../media-tags/media-tags.service';
+import { LastfmMetadataService } from './lastfm/lastfm-metadata.service';
+import { MusicbrainzMetadataService } from './musicbrainz/musicbrainz-metadata.service';
+import type { FileData } from '../file-loader/file-loader.helpers';
 import { generateFileHash } from './metadata-helper';
-import { ProgressService } from './progress.service';
+import { ProgressService } from '../progress.service';
 import type { IFormat } from 'music-metadata';
 
 export interface CoverColor {
@@ -41,7 +41,7 @@ export interface TrackMetadata {
   year?: string;
   format: IFormat;
   coverUrl: RemoteCoverArtUrls;
-  embeddedPicture?: Id3CoverPicture;
+  embeddedPicture?: MediaTagsCoverPicture;
   coverColors?: CoverColorPalette;
   /**
   Session-only object URL; never persist this value to IndexedDB.
@@ -69,9 +69,9 @@ Extracts, caches, and manages track metadata and embedded cover images.
 */
 @Service()
 export class MetadataService {
-  readonly #id3TagsService = inject(Id3TagsService);
+  readonly #id3TagsService = inject(MediaTagsService);
   readonly #lastfmMetadataService = inject(LastfmMetadataService);
-  readonly #musicbrainzService = inject(MusicbrainzService);
+  readonly #musicbrainzService = inject(MusicbrainzMetadataService);
   readonly #indexedDBService = inject(NgxIndexedDBService);
   readonly #localStorageService = inject(LocalStorageService);
   readonly #progressService = inject(ProgressService);
@@ -285,7 +285,7 @@ export class MetadataService {
   @param fileName Name of the file being processed, for progress reporting.
   @param tags Extracted tags used to identify the album.
   */
-  async #fetchRemoteCoverUrls(fileName: string, tags: Id3Tags): Promise<RemoteCoverArtUrls | undefined> {
+  async #fetchRemoteCoverUrls(fileName: string, tags: MediaTags): Promise<RemoteCoverArtUrls | undefined> {
     if (!this.useWebMetainfos() || !tags.artist || !tags.album) {
       return undefined;
     }
@@ -311,7 +311,7 @@ export class MetadataService {
   Creates a browser object URL for an embedded cover image.
   @param embeddedPicture Embedded picture data and MIME type.
   */
-  #createObjectUrlFromEmbeddedPicture(embeddedPicture: Id3CoverPicture): string {
+  #createObjectUrlFromEmbeddedPicture(embeddedPicture: MediaTagsCoverPicture): string {
     const blob = new Blob([embeddedPicture.data], { type: embeddedPicture.format });
     return URL.createObjectURL(blob);
   }

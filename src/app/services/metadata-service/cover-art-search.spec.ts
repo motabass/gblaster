@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { LastfmMetadataService } from './lastfm-metadata.service';
-import { MusicbrainzService } from './musicbrainz.service';
+import { LastfmMetadataService } from './lastfm/lastfm-metadata.service';
+import { MusicbrainzMetadataService } from './musicbrainz/musicbrainz-metadata.service';
 
 const mocks = vi.hoisted(() => ({ search: vi.fn(), covers: vi.fn() }));
 vi.mock('musicbrainz-api', () => ({
@@ -47,7 +47,7 @@ describe('cover art provider search', () => {
         })
         .mockRejectedValueOnce(new Error('unavailable'))
         .mockResolvedValueOnce({ images: [] });
-      const service = new MusicbrainzService();
+      const service = new MusicbrainzMetadataService();
       const response = await service.searchCoverPictures('Artist', 'Album');
       expect(mocks.search).toHaveBeenCalledWith('release-group', expect.objectContaining({ limit: 10 }));
       expect(response.results).toEqual([

@@ -6,7 +6,7 @@ import { provideNgxWebstorage, withLocalStorage, withNgxWebstorageConfig } from 
 import { provideIndexedDb } from 'ngx-indexed-db';
 import { provideRouter, withExperimentalPlatformNavigation, withViewTransitions } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { loaderInterceptor } from './services/loader/loader.interceptor';
+import { loadingIndicatorInterceptor } from './services/loading-indicator/loading-indicator.interceptor';
 import { MAT_TOOLTIP_DEFAULT_OPTIONS } from '@angular/material/tooltip';
 import { routes } from './app.routes';
 import { gamepadServiceFactory } from './services/gamepad.service.factory';
@@ -37,7 +37,7 @@ export const appConfig: ApplicationConfig = {
       }),
       withLocalStorage()
     ),
-    provideHttpClient(withInterceptors([loaderInterceptor])),
+    provideHttpClient(withInterceptors([loadingIndicatorInterceptor])),
     provideRouter(routes, withViewTransitions(), withExperimentalPlatformNavigation()),
     { provide: LocationStrategy, useClass: NoTrailingSlashPathLocationStrategy },
     { provide: GamepadService, useFactory: gamepadServiceFactory },

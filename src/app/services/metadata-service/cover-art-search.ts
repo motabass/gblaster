@@ -12,4 +12,4 @@ export interface CoverArtSearchResponse {
   warning?: string;
 }
 
-export const COVER_ART_SEARCH_LIMIT = 10;
+export const COVER_ART_SEARCH_LIMIT = 3;

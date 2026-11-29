@@ -11,11 +11,28 @@
           <img
             [src]="image.url"
             [alt]="image.alt"
+            (load)="markImageLoaded(image.url, $event)"
             (error)="markImageFailed(image.url)"
           />
         }
         <figcaption>{{ image.alt }} ({{ image.picture.format }})</figcaption>
         <dl class="metadata-list">
+          <div class="metadata-entry">
+            <dt>Size</dt>
+            <dd>{{ image.picture.data.byteLength }} bytes</dd>
+          </div>
+          <div class="metadata-entry">
+            <dt>Dimensions</dt>
+            <dd>
+              @if (imageDimensions().get(image.url); as dimensions) {
+                {{ dimensions.width }} × {{ dimensions.height }} px
+              } @else if (failedImages().has(image.url)) {
+                Unavailable
+              } @else {
+                Loading…
+              }
+            </dd>
+          </div>
           @for (detail of image.details; track detail.path) {
             <div class="metadata-entry">
               <dt>{{ detail.path }}</dt>
@@ -68,10 +85,29 @@
                 <img
                   [src]="result.thumbUrl"
                   [alt]="`Cover for ${result.album} by ${result.artist}`"
+                  (load)="markImageLoaded(result.thumbUrl, $event)"
                   (error)="markImageFailed(result.thumbUrl)"
                 />
               }
               <figcaption>{{ result.artist }} - {{ result.album }}</figcaption>
+              <dl class="metadata-list">
+                <div class="metadata-entry">
+                  <dt>Size</dt>
+                  <dd>Download to measure</dd>
+                </div>
+                <div class="metadata-entry">
+                  <dt>Dimensions</dt>
+                  <dd>
+                    @if (imageDimensions().get(result.thumbUrl); as dimensions) {
+                      {{ dimensions.width }} × {{ dimensions.height }} px
+                    } @else if (failedImages().has(result.thumbUrl)) {
+                      Unavailable
+                    } @else {
+                      Loading…
+                    }
+                  </dd>
+                </div>
+              </dl>
               <button
                 matButton
                 type="button"

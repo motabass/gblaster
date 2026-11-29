@@ -62,7 +62,7 @@
       }
       <span class="title">{{ titleService.title() }}</span>
 
-      @if (loaderService.isLoading()) {
+      @if (loadingIndicatorService.isLoading()) {
         <mat-spinner
           class="loading-spinner"
           color="accent"

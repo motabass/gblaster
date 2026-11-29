@@ -1,6 +1,6 @@
 import { parseBuffer, updateBuffer } from 'music-metadata';
-import { commonMetadataFormModel } from '../../library/track-details/common-metadata-fields';
-import { commonMetadataReplacementPatch } from '../../library/track-details/common-metadata-tag-patch';
+import { commonMetadataFormModel } from './common-metadata-fields';
+import { commonMetadataReplacementPatch } from './common-metadata-tag-patch';
 
 describe('artwork tag round trip', () => {
   it('retains unrelated ID3 fields and other pictures when artwork changes', async () => {

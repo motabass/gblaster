@@ -1,11 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { Id3Tags } from './id3-tags.service';
-import type { RemoteCoverArtUrls } from './metadata.service';
-import { ensureHttps } from './metadata-helper';
-import type { CoverArtSearchResponse, CoverArtSearchResult } from './cover-art-search';
-import { COVER_ART_SEARCH_LIMIT } from './cover-art-search';
+import type { MediaTags } from '../../media-tags/media-tags.service';
+import type { RemoteCoverArtUrls } from '../metadata.service';
+import { ensureHttps } from '../metadata-helper';
+import type { CoverArtSearchResponse, CoverArtSearchResult } from '../cover-art-search';
+import { COVER_ART_SEARCH_LIMIT } from '../cover-art-search';
 
 interface LastfmImage {
   '#text': string;
@@ -77,7 +77,7 @@ export class LastfmMetadataService {
   Finds thumbnail and original cover URLs for an album described by its tags.
   @param tags Track tags containing the artist and album names.
   */
-  async getCoverPictureUrls(tags: Id3Tags): Promise<RemoteCoverArtUrls | undefined> {
+  async getCoverPictureUrls(tags: MediaTags): Promise<RemoteCoverArtUrls | undefined> {
     if (!tags.artist || !tags.album) {
       return undefined;
     }

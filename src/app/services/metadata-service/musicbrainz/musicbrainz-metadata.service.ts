@@ -1,17 +1,16 @@
 import { Service } from '@angular/core';
-import type { Id3Tags } from './id3-tags.service';
-import type { RemoteCoverArtUrls } from './metadata.service';
+import type { MediaTags } from '../../media-tags/media-tags.service';
+import type { RemoteCoverArtUrls } from '../metadata.service';
 import { CoverArtArchiveApi, CoverArtArchiveApiError, MusicBrainzApi } from 'musicbrainz-api';
-import { ensureHttps } from './metadata-helper';
-import { escapeLuceneQueryString } from './lucene-escape.helper';
-import type { CoverArtSearchResponse, CoverArtSearchResult } from './cover-art-search';
-import { COVER_ART_SEARCH_LIMIT } from './cover-art-search';
+import { ensureHttps, escapeLuceneQueryString } from '../metadata-helper';
+import type { CoverArtSearchResponse, CoverArtSearchResult } from '../cover-art-search';
+import { COVER_ART_SEARCH_LIMIT } from '../cover-art-search';
 
 /**
 Looks up release groups and cover art through MusicBrainz and Cover Art Archive.
 */
 @Service()
-export class MusicbrainzService {
+export class MusicbrainzMetadataService {
   readonly #musicBrainzApi = new MusicBrainzApi({
     appName: 'gblaster',
     appVersion: '1.0.0',
@@ -57,7 +56,7 @@ export class MusicbrainzService {
   Finds album cover URLs for the artist and album in the supplied tags.
   @param tags Track tags containing the artist and album names.
   */
-  async getCoverPictureUrls(tags: Id3Tags): Promise<RemoteCoverArtUrls | undefined> {
+  async getCoverPictureUrls(tags: MediaTags): Promise<RemoteCoverArtUrls | undefined> {
     if (!tags.artist || !tags.album) {
       return undefined;
     }

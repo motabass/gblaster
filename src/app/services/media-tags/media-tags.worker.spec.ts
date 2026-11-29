@@ -1,6 +1,6 @@
 import type { IAudioMetadata } from 'music-metadata';
 import { parseBlob } from 'music-metadata';
-import type { MetadataWorker } from './metadata.worker';
+import type { MediaTagsWorker } from './media-tags.worker';
 import { expose } from 'comlink';
 
 vi.mock('comlink', () => ({ expose: vi.fn() }));
@@ -21,7 +21,7 @@ describe('metadata worker', () => {
     format: { tagTypes: [], trackInfo: [] },
     quality: { warnings: [] }
   };
-  let worker: MetadataWorker;
+  let worker: MediaTagsWorker;
 
   beforeEach(async () => {
     Object.defineProperties(metadata.common, {
@@ -31,8 +31,8 @@ describe('metadata worker', () => {
     vi.resetModules();
     vi.mocked(parseBlob).mockReset();
     vi.mocked(expose).mockReset();
-    await import('./metadata.worker');
-    worker = vi.mocked(expose).mock.calls[0][0] as MetadataWorker;
+    await import('./media-tags.worker');
+    worker = vi.mocked(expose).mock.calls[0][0] as MediaTagsWorker;
   });
 
   it('returns all parsed sections for full requests', async () => {

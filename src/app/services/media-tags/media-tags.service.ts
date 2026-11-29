@@ -2,15 +2,15 @@ import type { OnDestroy } from '@angular/core';
 import { Service } from '@angular/core';
 import type { IAudioMetadata, IFormat, TagPatch } from 'music-metadata';
 import { updateBuffer } from 'music-metadata';
-import type { MetadataWorker } from './metadata.worker';
+import type { MediaTagsWorker } from './media-tags.worker';
 import { createComlinkWorker } from '../comlink-worker';
 
 export type FullFileMetadata = Pick<IAudioMetadata, 'native' | 'format'> & {
   common: Omit<IAudioMetadata['common'], 'getArtist' | 'getArtists'>;
 };
 
-export interface Id3Tags {
-  picture?: Id3CoverPicture;
+export interface MediaTags {
+  picture?: MediaTagsCoverPicture;
   artist?: string;
   title?: string;
   album?: string;
@@ -19,26 +19,26 @@ export interface Id3Tags {
   format: IFormat;
 }
 
-export interface Id3CoverPicture {
+export interface MediaTagsCoverPicture {
   data: Uint8Array<ArrayBuffer>;
   format: string;
 }
 
 /**
-Extracts ID3 tags in a worker.
+Extracts media tags in a worker.
 */
 @Service()
-export class Id3TagsService implements OnDestroy {
-  readonly #worker: ReturnType<typeof createComlinkWorker<MetadataWorker>>;
+export class MediaTagsService implements OnDestroy {
+  readonly #worker: ReturnType<typeof createComlinkWorker<MediaTagsWorker>>;
   readonly #pendingRequests = new Set<(error: Error) => void>();
   #unavailable: Error | undefined;
 
   /**
-  Creates the metadata worker.
+  Creates the media tags worker.
   */
   constructor() {
-    this.#worker = createComlinkWorker<MetadataWorker>(
-      new Worker(new URL('metadata.worker', import.meta.url), { type: 'module' }),
+    this.#worker = createComlinkWorker<MediaTagsWorker>(
+      new Worker(new URL('media-tags.worker', import.meta.url), { type: 'module' }),
       this.#handleError
     );
   }
@@ -48,8 +48,8 @@ export class Id3TagsService implements OnDestroy {
   @param file Audio file whose tags should be extracted.
   @param timeoutMs Maximum time to wait for extraction, in milliseconds.
   */
-  async extractTags(file: File, timeoutMs = 30_000): Promise<Id3Tags | undefined> {
-    return this.#request<Id3Tags | undefined>(() => this.#worker.remote.extractTags(file), timeoutMs);
+  async extractTags(file: File, timeoutMs = 30_000): Promise<MediaTags | undefined> {
+    return this.#request<MediaTags | undefined>(() => this.#worker.remote.extractTags(file), timeoutMs);
   }
 
   /**

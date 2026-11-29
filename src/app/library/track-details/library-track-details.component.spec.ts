@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import type { IndexedDbTrackMetadata } from '../../services/metadata-service/metadata.service';
-import { FileMetadataDialogComponent } from './file-metadata-dialog.component';
+import { FileMetadataDialogComponent } from '../file-metadata/file-metadata-dialog.component';
 import { LibraryTrackDetailsComponent } from './library-track-details.component';
 
 describe('LibraryTrackDetailsComponent', () => {

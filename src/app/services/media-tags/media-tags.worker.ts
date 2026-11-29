@@ -1,4 +1,4 @@
-import type { FullFileMetadata, Id3CoverPicture, Id3Tags } from './id3-tags.service';
+import type { FullFileMetadata, MediaTags, MediaTagsCoverPicture } from './media-tags.service';
 import { expose } from 'comlink';
 import { parseBlob } from 'music-metadata';
 
@@ -14,20 +14,20 @@ async function extractAllMetadata(file: File): Promise<FullFileMetadata> {
   return { common: { ...common }, native, format };
 }
 
-const metadataWorker = { extractTags, extractAllMetadata };
-export type MetadataWorker = typeof metadataWorker;
-expose(metadataWorker);
+const mediaTagsWorker = { extractTags, extractAllMetadata };
+export type MediaTagsWorker = typeof mediaTagsWorker;
+expose(mediaTagsWorker);
 
 /**
 Extracts common tags and embedded cover art from an audio file.
 @param file Audio file to inspect.
 @returns Extracted tags, or undefined when the file cannot be parsed.
 */
-async function extractTags(file: File): Promise<Id3Tags | undefined> {
+async function extractTags(file: File): Promise<MediaTags | undefined> {
   try {
     const tags = await parseBlob(file, parseOptions);
 
-    let tagsCover: Id3CoverPicture | undefined;
+    let tagsCover: MediaTagsCoverPicture | undefined;
     if (tags.common.picture?.length) {
       tagsCover = {
         format: tags.common.picture[0].format,

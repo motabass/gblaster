@@ -7,8 +7,8 @@ import {
   MatExpansionPanelTitle
 } from '@angular/material/expansion';
 import type { IPicture } from 'music-metadata';
-import { LastfmMetadataService } from '../../services/metadata-service/lastfm-metadata.service';
-import { MusicbrainzService } from '../../services/metadata-service/musicbrainz.service';
+import { LastfmMetadataService } from '../../services/metadata-service/lastfm/lastfm-metadata.service';
+import { MusicbrainzMetadataService } from '../../services/metadata-service/musicbrainz/musicbrainz-metadata.service';
 import type { CoverArtSearchResponse, CoverArtSearchResult } from '../../services/metadata-service/cover-art-search';
 import type { MetadataEntry } from './metadata-entries';
 import { metadataEntries } from './metadata-entries';
@@ -19,6 +19,11 @@ interface EditablePicture {
   id: number;
   picture: IPicture;
   details: MetadataEntry[];
+}
+
+interface ImageDimensions {
+  width: number;
+  height: number;
 }
 
 interface ProviderResults {
@@ -53,7 +58,7 @@ export class MetadataArtworkEditorComponent {
   readonly pendingDownloadsChange = output<number>();
 
   readonly #lastfm = inject(LastfmMetadataService);
-  readonly #musicbrainz = inject(MusicbrainzService);
+  readonly #musicbrainz = inject(MusicbrainzMetadataService);
   readonly #destroyRef = inject(DestroyRef);
   readonly #imageUrls: string[] = [];
   readonly #downloads = new Set<AbortController>();
@@ -64,6 +69,7 @@ export class MetadataArtworkEditorComponent {
   protected readonly downloading = signal<Set<string>>(new Set());
   protected readonly providerResults = signal<ProviderResults[]>([]);
   protected readonly failedImages = signal<Set<string>>(new Set());
+  protected readonly imageDimensions = signal<Map<string, ImageDimensions>>(new Map());
   protected readonly pictureError = signal<string | undefined>(undefined);
   protected readonly searchError = signal<string | undefined>(undefined);
 
@@ -85,6 +91,14 @@ export class MetadataArtworkEditorComponent {
 
   protected markImageFailed(url: string): void {
     this.failedImages.update((failed) => new Set(failed).add(url));
+  }
+
+  protected markImageLoaded(url: string, event: Event): void {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement)) return;
+    this.imageDimensions.update((dimensions) =>
+      new Map(dimensions).set(url, { width: image.naturalWidth, height: image.naturalHeight })
+    );
   }
 
   protected removePicture(id: number, focusTarget: { focus(): void }): void {

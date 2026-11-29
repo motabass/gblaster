@@ -4,7 +4,7 @@ import { Service, signal } from '@angular/core';
 Tracks nested loading operations and exposes their aggregate loading state.
 */
 @Service()
-export class LoaderService {
+export class LoadingIndicatorService {
   readonly #isLoading = signal<boolean>(false);
   /**
   Whether any tracked loading operation is currently active.

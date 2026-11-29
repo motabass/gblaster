@@ -5,9 +5,9 @@ import { MatIconTestingModule } from '@angular/material/icon/testing';
 import { MatSelect } from '@angular/material/select';
 import { By } from '@angular/platform-browser';
 import { LibraryService } from '../library.service';
-import { Id3TagsService } from '../../services/metadata-service/id3-tags.service';
-import { LastfmMetadataService } from '../../services/metadata-service/lastfm-metadata.service';
-import { MusicbrainzService } from '../../services/metadata-service/musicbrainz.service';
+import { MediaTagsService } from '../../services/media-tags/media-tags.service';
+import { LastfmMetadataService } from '../../services/metadata-service/lastfm/lastfm-metadata.service';
+import { MusicbrainzMetadataService } from '../../services/metadata-service/musicbrainz/musicbrainz-metadata.service';
 import { FileMetadataDialogComponent, metadataEntries } from './file-metadata-dialog.component';
 import {
   COMMON_ARRAY_FIELDS,
@@ -338,9 +338,9 @@ describe('FileMetadataDialogComponent', () => {
       providers: [
         { provide: MAT_DIALOG_DATA, useValue: { track, file: filePromise } },
         { provide: MatDialogRef, useValue: { close: closeDialog } },
-        { provide: Id3TagsService, useValue: { extractAllMetadata, writeTags } },
+        { provide: MediaTagsService, useValue: { extractAllMetadata, writeTags } },
         { provide: LastfmMetadataService, useValue: { searchCoverPictures: searchLastfm } },
-        { provide: MusicbrainzService, useValue: { searchCoverPictures: searchMusicbrainz } },
+        { provide: MusicbrainzMetadataService, useValue: { searchCoverPictures: searchMusicbrainz } },
         { provide: LibraryService, useValue: { updateTrackAfterTagWrite } }
       ]
     }).compileComponents();
@@ -605,6 +605,24 @@ describe('FileMetadataDialogComponent', () => {
         expect(inputFor('title').value).toBe('<title>');
       });
     }
+
+    it('shows byte sizes and pixel dimensions for every embedded picture', async () => {
+      await openPictures();
+      const figures = [...fixture.nativeElement.querySelectorAll('figure.cover-image')] as HTMLElement[];
+      expect(figures).toHaveLength(2);
+      expect(figures[0].textContent).toContain('3 bytes');
+      expect(figures[1].textContent).toContain('2 bytes');
+
+      for (const [index, image] of [...fixture.nativeElement.querySelectorAll('figure.cover-image img')].entries()) {
+        Object.defineProperty(image, 'naturalWidth', { configurable: true, value: 600 + index });
+        Object.defineProperty(image, 'naturalHeight', { configurable: true, value: 400 + index });
+        image.dispatchEvent(new Event('load'));
+      }
+      fixture.detectChanges();
+
+      expect(figures[0].textContent).toContain('600 × 400 px');
+      expect(figures[1].textContent).toContain('601 × 401 px');
+    });
 
     function search() {
       const button = [...(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLElement>)].find(
