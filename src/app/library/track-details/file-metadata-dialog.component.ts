@@ -62,6 +62,10 @@ export function metadataEntries(metadata: unknown): MetadataEntry[] {
       entries.push({ path, value: '[Circular reference]' });
       return;
     }
+    if (Array.isArray(value) && value.length > 0 && value.every((item) => item === null || typeof item !== 'object')) {
+      entries.push({ path, value: Array.from(value, scalarMetadataValue).join(', ') });
+      return;
+    }
     const children = Object.entries(value);
     if (children.length === 0) {
       entries.push({ path, value: Array.isArray(value) ? '[]' : '{}' });
@@ -115,7 +119,7 @@ export class FileMetadataDialogComponent implements OnInit {
   protected readonly commonForm = form(this.#model);
   protected readonly commonFields = this.#model.asReadonly();
   protected readonly visibleFields = signal(visibleCommonFields({}));
-  protected readonly additionalEntries = signal<MetadataEntry[]>([]);
+  protected readonly additionalSections = signal<{ title: string; entries: MetadataEntry[] }[]>([]);
 
   ngOnInit(): void {
     void this.#load();
@@ -135,13 +139,14 @@ export class FileMetadataDialogComponent implements OnInit {
           ([key, value]) => typeof value === 'object' && !Object.hasOwn(COMMON_ARRAY_FIELDS, key)
         )
       );
-      const details = {
-        ...(Object.keys(common).length > 0 && { common }),
-        format: metadata.format,
-        native: metadata.native,
-        quality: metadata.quality
-      };
-      this.additionalEntries.set(metadataEntries(details));
+      const format = Object.fromEntries(Object.entries(metadata.format).filter(([key]) => key !== 'trackInfo'));
+      this.additionalSections.set([
+        ...(Object.keys(common).length > 0
+          ? [{ title: 'Additional common information', entries: metadataEntries({ common }) }]
+          : []),
+        { title: 'Format information', entries: metadataEntries({ format }) },
+        { title: 'Native information', entries: metadataEntries({ native: metadata.native }) }
+      ]);
     } catch (error) {
       console.error('Could not read file metadata:', error);
       this.error.set(error instanceof Error ? error.message : 'Could not read file metadata.');

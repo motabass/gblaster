@@ -91,14 +91,14 @@
         }
       }
     </ng-template>
-    @if (additionalEntries().length) {
+    @for (section of additionalSections(); track section.title) {
       <mat-expansion-panel>
         <mat-expansion-panel-header>
-          <mat-panel-title>Additional common, format, native and quality information</mat-panel-title>
+          <mat-panel-title>{{ section.title }}</mat-panel-title>
         </mat-expansion-panel-header>
         <ng-template matExpansionPanelContent>
           <dl class="metadata-list">
-            @for (entry of additionalEntries(); track $index) {
+            @for (entry of section.entries; track $index) {
               <div class="metadata-entry">
                 <dt>{{ entry.path }}</dt>
                 <dd>{{ entry.value }}</dd>

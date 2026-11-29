@@ -71,7 +71,61 @@ describe('metadataEntries', () => {
     expect(entries).toContainEqual({ path: 'format.bytes', value: 'ArrayBuffer (4 bytes)' });
     expect(metadataEntries({})).toEqual([]);
   });
+
+  it('displays read-only primitive arrays as comma-separated values', () => {
+    const entries = metadataEntries({
+      format: { tagTypes: ['ID3v2', 'ID3v1'], values: [0, false, '', null], empty: [] },
+      native: { tags: [{ value: ['first', 'second'] }, { value: new Uint8Array([1, 2]) }] }
+    });
+    expect(entries).toContainEqual({ path: 'format.tagTypes', value: 'ID3v2, ID3v1' });
+    expect(entries).toContainEqual({ path: 'format.values', value: '0, false, "", null' });
+    expect(entries).toContainEqual({ path: 'format.empty', value: '[]' });
+    expect(entries).toContainEqual({ path: 'native.tags[0].value', value: 'first, second' });
+    expect(entries).toContainEqual({ path: 'native.tags[1].value', value: 'Uint8Array (2 bytes)' });
+  });
 });
+
+async function checkAdditionalPanels(
+  fixture: ComponentFixture<FileMetadataDialogComponent>,
+  headers: NodeListOf<HTMLElement>
+) {
+  const sections = [
+    { title: 'Additional common information', path: 'common.picture[0].format', value: 'Uint8Array (3 bytes)' },
+    { title: 'Format information', path: 'format.tagTypes', value: 'ID3v2, ID3v1' },
+    { title: 'Native information', path: 'native.ID3[0].value', value: 'custom tag' }
+  ];
+  expect(headers).toHaveLength(4);
+  expect(fixture.nativeElement.textContent).not.toContain('Quality information');
+  expect(fixture.nativeElement.textContent).not.toContain('Test warning');
+  for (const section of sections) expect(fixture.nativeElement.textContent).not.toContain(section.path);
+  for (const [index, section] of sections.entries()) {
+    const header = headers[index + 1];
+    expect(header.textContent).toContain(section.title);
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+    header.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(header.getAttribute('aria-expanded')).toBe('true');
+    const panel = header.closest('mat-expansion-panel');
+    expect(panel?.textContent).toContain(section.path);
+    expect(panel?.textContent).toContain(section.value);
+    expect(panel?.textContent).not.toContain('common.genres[0]');
+    expect(panel?.textContent).not.toContain('format.trackInfo');
+    expect(panel?.textContent).not.toContain('Hidden track info');
+    expect(panel?.textContent).not.toContain('quality.warnings');
+    expect(panel?.textContent).not.toContain('Test warning');
+    for (const other of sections) {
+      if (other !== section) expect(panel?.textContent).not.toContain(other.path);
+    }
+    for (const [otherIndex, otherHeader] of [...headers].slice(1).entries()) {
+      if (otherIndex !== index) expect(otherHeader.getAttribute('aria-expanded')).toBe('false');
+    }
+    header.click();
+    fixture.detectChanges();
+    expect(header.getAttribute('aria-expanded')).toBe('false');
+  }
+}
 
 describe('FileMetadataDialogComponent', () => {
   const file = new File(['audio'], 'song.mp3');
@@ -107,7 +161,7 @@ describe('FileMetadataDialogComponent', () => {
         picture: [{ format: 'image/png', data: new Uint8Array([1, 2, 3]) }]
       },
       native: { ID3: [{ id: 'TXXX', value: 'custom tag' }] },
-      format: { bitrate: 0 },
+      format: { bitrate: 0, tagTypes: ['ID3v2', 'ID3v1'], trackInfo: [{ codecName: 'Hidden track info' }] },
       quality: { warnings: [{ message: 'Test warning' }] }
     });
     await TestBed.configureTestingModule({
@@ -174,27 +228,7 @@ describe('FileMetadataDialogComponent', () => {
     fixture.detectChanges();
     expect(podcast.checked).toBe(true);
 
-    const header = headers[1];
-    expect(header.getAttribute('aria-expanded')).toBe('false');
-    expect(fixture.nativeElement.textContent).not.toContain('custom tag');
-    expect(fixture.nativeElement.textContent).not.toContain('Test warning');
-    expect(fixture.nativeElement.textContent).not.toContain('common.genres[0]');
-    header.click();
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(header.getAttribute('aria-expanded')).toBe('true');
-    expect(fixture.nativeElement.textContent).toContain('format.bitrate');
-    expect(fixture.nativeElement.textContent).toContain('native.ID3[0].value');
-    expect(fixture.nativeElement.textContent).toContain('custom tag');
-    expect(fixture.nativeElement.textContent).toContain('quality.warnings[0].message');
-    expect(fixture.nativeElement.textContent).toContain('Test warning');
-    expect(fixture.nativeElement.textContent).not.toContain('common.genres[0]');
-    expect(fixture.nativeElement.textContent).toContain('common.picture[0].format');
-    expect(fixture.nativeElement.textContent).toContain('Uint8Array (3 bytes)');
-    header.click();
-    fixture.detectChanges();
-    expect(header.getAttribute('aria-expanded')).toBe('false');
+    await checkAdditionalPanels(fixture, headers);
   });
 
   it('edits the signal form without changing the parsed metadata or retaining edits on reopen', async () => {
@@ -233,6 +267,10 @@ describe('FileMetadataDialogComponent', () => {
     });
     expect(inputFor('year').value).toBe('2020');
     expect(inputFor('compilation').checked).toBe(false);
+    expect(fixture.nativeElement.textContent).not.toContain('Additional common information');
+    expect(fixture.nativeElement.textContent).toContain('Format information');
+    expect(fixture.nativeElement.textContent).toContain('Native information');
+    expect(fixture.nativeElement.textContent).not.toContain('Quality information');
   });
 
   it('explains when there is no file handle', async () => {
