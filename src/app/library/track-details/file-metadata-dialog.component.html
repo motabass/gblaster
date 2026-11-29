@@ -10,19 +10,70 @@
     </div>
   } @else if (error(); as message) {
     <p role="alert">Could not read file metadata: {{ message }}</p>
-  } @else if (entries().length) {
-    <dl class="metadata-list">
-      @for (entry of visibleEntries(); track $index) {
-        <div class="metadata-entry">
-          <dt>{{ entry.path }}</dt>
-          <dd>{{ entry.value }}</dd>
-        </div>
+  } @else {
+    <p>Changes are temporary and will be discarded when you close this dialog.</p>
+    <ng-container
+      [ngTemplateOutlet]="commonFieldInputs"
+      [ngTemplateOutletContext]="{ $implicit: true }"
+    />
+    @if (
+      visibleFields().size < commonFields().text.length + commonFields().number.length + commonFields().boolean.length
+    ) {
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>Other common fields</mat-panel-title>
+        </mat-expansion-panel-header>
+        <ng-template matExpansionPanelContent>
+          <ng-container
+            [ngTemplateOutlet]="commonFieldInputs"
+            [ngTemplateOutletContext]="{ $implicit: false }"
+          />
+        </ng-template>
+      </mat-expansion-panel>
+    }
+    <ng-template
+      #commonFieldInputs
+      let-visible
+    >
+      @for (field of commonFields().text; track field.key) {
+        @if (visibleFields().has(field.key) === visible) {
+          <label class="common-field">
+            <span>{{ field.key }}</span>
+            <input
+              type="text"
+              [formField]="commonForm.text[$index].value"
+            />
+          </label>
+        }
       }
-    </dl>
+      @for (field of commonFields().number; track field.key) {
+        @if (visibleFields().has(field.key) === visible) {
+          <label class="common-field">
+            <span>{{ field.key }}</span>
+            <input
+              type="number"
+              step="any"
+              [formField]="commonForm.number[$index].value"
+            />
+          </label>
+        }
+      }
+      @for (field of commonFields().boolean; track field.key) {
+        @if (visibleFields().has(field.key) === visible) {
+          <label class="common-field">
+            <span>{{ field.key }}</span>
+            <input
+              type="checkbox"
+              [formField]="commonForm.boolean[$index].value"
+            />
+          </label>
+        }
+      }
+    </ng-template>
     @if (additionalEntries().length) {
       <mat-expansion-panel>
         <mat-expansion-panel-header>
-          <mat-panel-title>Format, native tags and quality information</mat-panel-title>
+          <mat-panel-title>Additional common, format, native and quality information</mat-panel-title>
         </mat-expansion-panel-header>
         <ng-template matExpansionPanelContent>
           <dl class="metadata-list">
@@ -36,8 +87,6 @@
         </ng-template>
       </mat-expansion-panel>
     }
-  } @else {
-    <p>No metadata was found in this file.</p>
   }
 </mat-dialog-content>
 <mat-dialog-actions align="end">

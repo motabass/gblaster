@@ -1,6 +1,8 @@
 import type { OnInit } from '@angular/core';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatButton } from '@angular/material/button';
+import { form, FormField } from '@angular/forms/signals';
 import {
   MAT_DIALOG_DATA,
   MatDialogActions,
@@ -16,6 +18,7 @@ import {
   MatExpansionPanelTitle
 } from '@angular/material/expansion';
 import { Id3TagsService } from '../../services/metadata-service/id3-tags.service';
+import { commonMetadataFormModel, visibleCommonFields } from './common-metadata-fields';
 
 export interface FileMetadataDialogData {
   fileName: string;
@@ -87,7 +90,9 @@ Shows metadata freshly read from the selected file.
     MatExpansionPanel,
     MatExpansionPanelHeader,
     MatExpansionPanelTitle,
-    MatExpansionPanelContent
+    MatExpansionPanelContent,
+    FormField,
+    NgTemplateOutlet
   ],
   templateUrl: './file-metadata-dialog.component.html',
   styleUrl: './file-metadata-dialog.component.scss'
@@ -97,20 +102,11 @@ export class FileMetadataDialogComponent implements OnInit {
   readonly #tagsService = inject(Id3TagsService);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | undefined>(undefined);
-  protected readonly entries = signal<MetadataEntry[]>([]);
-  protected readonly visibleEntries = computed(() => this.entries().filter((entry) => !this.#isAdditional(entry)));
-  protected readonly additionalEntries = computed(() => this.entries().filter((entry) => this.#isAdditional(entry)));
-
-  #isAdditional(entry: MetadataEntry): boolean {
-    return (
-      entry.path === 'native' ||
-      entry.path.startsWith('native.') ||
-      entry.path === 'format' ||
-      entry.path.startsWith('format.') ||
-      entry.path === 'quality' ||
-      entry.path.startsWith('quality.')
-    );
-  }
+  readonly #model = signal(commonMetadataFormModel({}));
+  protected readonly commonForm = form(this.#model);
+  protected readonly commonFields = this.#model.asReadonly();
+  protected readonly visibleFields = signal(visibleCommonFields({}));
+  protected readonly additionalEntries = signal<MetadataEntry[]>([]);
 
   ngOnInit(): void {
     void this.#load();
@@ -123,7 +119,18 @@ export class FileMetadataDialogComponent implements OnInit {
       }
       const file = await this.data.file;
       const metadata = await this.#tagsService.extractAllMetadata(file);
-      this.entries.set(metadataEntries(metadata));
+      this.#model.set(commonMetadataFormModel(metadata.common));
+      this.visibleFields.set(visibleCommonFields(metadata.common));
+      const common = Object.fromEntries(
+        Object.entries(metadata.common).filter(([, value]) => typeof value === 'object')
+      );
+      const details = {
+        ...(Object.keys(common).length > 0 && { common }),
+        format: metadata.format,
+        native: metadata.native,
+        quality: metadata.quality
+      };
+      this.additionalEntries.set(metadataEntries(details));
     } catch (error) {
       console.error('Could not read file metadata:', error);
       this.error.set(error instanceof Error ? error.message : 'Could not read file metadata.');
