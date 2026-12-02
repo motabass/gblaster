@@ -2,12 +2,12 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "tags": ["-lintignore"],
   "ignore": ["**/.*/**", "**/docs/**", "**/reports/**"],
-  "entry": ["src/main.ts", "src/**/*.worker.ts", "src/environments/environment.prod.ts"],
+  "entry": ["src/**/*.worker.ts"],
   "project": ["src/**/*.{ts,tsx}", "e2e/**/*.{ts,tsx}", "tools/**/*.{ts,tsx,js,mjs}"],
   "eslint": {
     "config": ["eslint.config.mjs", "eslint.base.config.mjs"]
   },
   "svgo": {
-    "entry": ["tools/svgo.config.js"]
+    "entry": ["tools/svgo.config.mjs"]
   }
 }

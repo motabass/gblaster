@@ -1,7 +1,7 @@
 /**
- * @type {import('svgo').Config}
- */
-module.exports = {
+@type {import('svgo').Config}
+*/
+export default {
   multipass: true, // boolean. false by default
   // datauri: 'base64', // 'base64', 'enc' or 'unenc'. 'base64' by default
   js2svg: {

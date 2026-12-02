@@ -8,7 +8,10 @@ const eslintConfig = [
     languageOptions: {
       parser: tsParser,
       ecmaVersion: 'latest',
-      parserOptions: { project: ['./tsconfig.json'] }
+      parserOptions: {
+        project: false,
+        projectService: true
+      }
     },
     // Override or add rules here
     rules: {}

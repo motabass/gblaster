@@ -3,9 +3,9 @@ import path from 'node:path';
 import { loadConfig, optimize } from 'svgo';
 
 async function optimizeIcons(directory: string): Promise<void> {
-  const config = await loadConfig('tools/svgo.config.js');
+  const config = await loadConfig('tools/svgo.config.mjs');
   if (!config) {
-    throw new Error('Unable to load tools/svgo.config.js');
+    throw new Error('Unable to load tools/svgo.config.mjs');
   }
 
   const entries = await readdir(directory, { withFileTypes: true });

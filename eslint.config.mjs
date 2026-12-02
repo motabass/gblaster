@@ -6,6 +6,8 @@ import packageJson from 'eslint-package-json';
 import eslintConfigPrettier from 'eslint-config-prettier/flat';
 import angularTemplate from '@html-eslint/eslint-plugin-angular-template';
 import templateParser from '@angular-eslint/template-parser';
+import arrayFunctions from 'eslint-plugin-array-func';
+import vitest from '@vitest/eslint-plugin';
 
 const DEFAULT_UNICORN_RULE_OVERRIDES = {
   'unicorn/prefer-string-raw': 'off',
@@ -23,7 +25,8 @@ const DEFAULT_UNICORN_RULE_OVERRIDES = {
   'unicorn/name-replacements': 'off',
   'unicorn/consistent-class-member-order': 'off',
   'unicorn/consistent-boolean-name': 'off',
-  'unicorn/no-non-function-verb-prefix': 'off'
+  'unicorn/no-non-function-verb-prefix': 'off',
+  'unicorn/prefer-spread': 'off'
 };
 
 const DEFAULT_SONARJS_RULE_OVERRIDES = {
@@ -85,6 +88,11 @@ export default [
   { ...sonarjs.configs.recommended, files: ['**/*.{js,mjs,cjs,jsx,ts,tsx,html}'] },
   { ...eslintPluginUnicorn.configs.recommended, files: ['**/*.{js,mjs,cjs,jsx,ts,tsx,html}'] },
   {
+    files: ['**/*spec.ts'],
+    ...vitest.configs.recommended
+  },
+  arrayFunctions.configs.all,
+  {
     ignores: ['**/dist', 'coverage', '.angular', '.nx', '**/out-tsc']
   },
   {
@@ -128,7 +136,10 @@ export default [
     languageOptions: {
       parser: tsParser,
       ecmaVersion: 'latest',
-      parserOptions: { project: ['./tsconfig.*?.json'] }
+      parserOptions: {
+        project: false,
+        projectService: true
+      }
     },
     rules: {
       '@typescript-eslint/array-type': ['error', { default: 'array' }],
