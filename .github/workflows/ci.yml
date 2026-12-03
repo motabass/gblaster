@@ -51,11 +51,19 @@ jobs:
         env:
           CI: true
 
-      - name: Add lint results to job summary
+      - name: Upload ESLint report
+        uses: actions/upload-artifact@v7
+        with:
+          name: eslint-report
+          path: eslint_report.json
+          if-no-files-found: error
+          retention-days: 5
+
+      - name: Annotate lint results
         uses: ataylorme/eslint-annotate-action@v4
         with:
           report-json: eslint_report.json
-          markdown-report-on-step-summary: true
+          markdown-report-on-step-summary: false
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
