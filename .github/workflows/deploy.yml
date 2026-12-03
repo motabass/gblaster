@@ -1,7 +1,9 @@
 name: Deploy Pipeline
 
 permissions:
+  checks: write
   contents: read
+  pull-requests: read
 
 on:
   release:

@@ -1,7 +1,9 @@
 name: Build Pipeline
 
 permissions:
+  checks: write
   contents: read
+  pull-requests: read
 
 on:
   push:
