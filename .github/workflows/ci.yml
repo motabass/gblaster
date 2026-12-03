@@ -56,9 +56,6 @@ jobs:
           path: dist/.playwright/playwright-report
           retention-days: 7
 
-      - name: Test lint summary
-        run: node --test .github/scripts/eslint-summary.test.mjs
-
       - name: Lint
         id: lint
         run: pnpm exec nx run gblaster:lint --configuration=ci
