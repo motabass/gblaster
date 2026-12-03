@@ -8,6 +8,9 @@ import angularTemplate from '@html-eslint/eslint-plugin-angular-template';
 import templateParser from '@angular-eslint/template-parser';
 import arrayFunctions from 'eslint-plugin-array-func';
 import vitest from '@vitest/eslint-plugin';
+import compat from 'eslint-plugin-compat';
+import toolsEslint from './tools/eslint.config.mjs';
+import jsdoc from 'eslint-plugin-jsdoc';
 
 const DEFAULT_UNICORN_RULE_OVERRIDES = {
   'unicorn/prefer-string-raw': 'off',
@@ -85,6 +88,7 @@ export default [
   ...nx.configs['flat/base'],
   ...nx.configs['flat/typescript'],
   ...nx.configs['flat/javascript'],
+  ...toolsEslint,
   { ...sonarjs.configs.recommended, files: ['**/*.{js,mjs,cjs,jsx,ts,tsx,html}'] },
   { ...eslintPluginUnicorn.configs.recommended, files: ['**/*.{js,mjs,cjs,jsx,ts,tsx,html}'] },
   {
@@ -92,6 +96,8 @@ export default [
     ...vitest.configs.recommended
   },
   arrayFunctions.configs.all,
+  compat.configs['flat/recommended'],
+  { ...jsdoc.configs['flat/recommended-typescript'], files: ['**/*.ts'] },
   {
     ignores: ['**/dist', 'coverage', '.angular', '.nx', '**/out-tsc']
   },

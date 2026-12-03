@@ -1,5 +1,6 @@
 {
   "extends": "../tsconfig.json",
+  "types": ["node"],
   "compilerOptions": {
     "outDir": "../dist/out-tsc/tools",
     "rootDir": ".",

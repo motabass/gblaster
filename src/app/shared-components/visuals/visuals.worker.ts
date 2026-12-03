@@ -334,7 +334,7 @@ function drawCircularBars(): void {
 }
 
 /**
-Groups analyser magnitudes into perceptually spaced Bark-scale bands.
+Groups analyzer magnitudes into perceptually spaced Bark-scale bands.
 @returns Accumulated energy for each visualizer band.
 */
 function convertToBarkScale(): Float32Array {
