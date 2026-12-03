@@ -66,5 +66,4 @@ vitest.config.*.timestamp*
 .nx/migrate-runs
 .vitest
 
-# Per-project CI lint reports
-eslint-report.rdjson
+eslint_report.json

@@ -66,8 +66,8 @@
     "lint": {
       "configurations": {
         "ci": {
-          "format": "rdjson",
-          "output-file": "eslint-report.rdjson"
+          "format": "json",
+          "output-file": "eslint_report.json"
         }
       }
     },

@@ -11,6 +11,10 @@ jobs:
     name: Build
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    permissions:
+      checks: write
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -40,58 +44,18 @@ jobs:
             env:
               CI: true
 
-      - name: Upload unit test coverage
-        uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: unit-test-coverage
-          path: coverage/
-          retention-days: 7
-
-      - name: Upload Playwright Report on Failure
-        uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: playwright-report
-          path: dist/.playwright/playwright-report
-          retention-days: 7
-
       - name: Lint
         id: lint
         run: pnpm exec nx run gblaster:lint --configuration=ci
+        continue-on-error: true
         env:
           CI: true
 
-      - name: Prepare lint summary
-        id: lint-summary
-        if: ${{ always() && steps.lint.outcome != 'skipped' }}
-        env:
-          LINT_OUTCOME: ${{ steps.lint.outcome }}
-        run: |
-          mapfile -d '' reports < <(find . \( -name node_modules -o -name .git -o -name .nx -o -name .angular \) -prune -o -name eslint-report.rdjson -type f -print0)
-          node .github/scripts/eslint-summary.mjs "${reports[@]}"
-
-      - name: Setup reviewdog
-        id: reviewdog-setup
-        if: ${{ always() && steps.lint-summary.outcome == 'success' }}
-        uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
+      - name: Add lint results to job summary
+        uses: ataylorme/eslint-annotate-action@v4
         with:
-          reviewdog_version: v0.21.3
-
-      - name: Annotate lint diagnostics
-        if: ${{ always() && steps.reviewdog-setup.outcome == 'success' }}
-        run: reviewdog -f=rdjson -name=eslint -reporter=github-annotations -filter-mode=nofilter < "$RUNNER_TEMP/eslint-report.rdjson"
-
-      - name: Upload lint reports
-        uses: actions/upload-artifact@v7
-        if: ${{ always() && steps.lint.outcome != 'skipped' }}
-        with:
-          name: lint-reports
-          path: |
-            **/eslint-report.rdjson
-            !**/node_modules/**
-          if-no-files-found: warn
-          retention-days: 7
+          report-json: eslint_report.json
+          markdown-report-on-step-summary: true
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7

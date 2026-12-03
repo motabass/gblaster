@@ -333,9 +333,6 @@ importers:
       eslint-config-prettier:
         specifier: 10.1.9
         version: 10.1.9(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))
-      eslint-formatter-rdjson:
-        specifier: 1.0.6
-        version: 1.0.6
       eslint-interactive:
         specifier: 14.0.0
         version: 14.0.0(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))
@@ -4771,9 +4768,6 @@ packages:
     hasBin: true
     peerDependencies:
       eslint: '>=7.0.0'
-
-  eslint-formatter-rdjson@1.0.6:
-    resolution: {integrity: sha512-RiBsXfe340Mof5pVkg7u0UXiLTm3cRhF9XYUf4hVHEzpIwk5jAIbkifugPpn51CeNxj00RkJU1MfJYoHbUwLFg==}
 
   eslint-interactive@14.0.0:
     resolution: {integrity: sha512-F13Y6A0Zh2V3MroVaE/zSlWR2h5z/xdLS6Odk7hMdl1hl7JFMIh/ZED4rogpBTAwmzgW9yk3o1FU/F2LIgHq5w==}
@@ -12411,8 +12405,6 @@ snapshots:
   eslint-config-prettier@10.1.9(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1)):
     dependencies:
       eslint: 10.16.0(jiti@2.7.0)(supports-color@8.1.1)
-
-  eslint-formatter-rdjson@1.0.6: {}
 
   eslint-interactive@14.0.0(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1)):
     dependencies:
