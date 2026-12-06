@@ -231,8 +231,8 @@ importers:
         specifier: 2.0.1
         version: 2.0.1(supports-color@8.1.1)
       ngx-indexed-db:
-        specifier: 23.1.1
-        version: 23.1.1(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2)
+        specifier: 23.2.0
+        version: 23.2.0(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2)
       ngx-webstorage:
         specifier: 22.0.0
         version: 22.0.0(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))
@@ -6228,8 +6228,8 @@ packages:
     resolution: {integrity: sha512-NHDDGYudnvRutt/VhKFlX26IotXe1w0cmkDm6JGquh5bz/bDTw0LufSmH/GxTjEdpHEO+bVKFTwdrcGa/9XlKQ==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
-  ngx-indexed-db@23.1.1:
-    resolution: {integrity: sha512-sNc0+ZJ6JEzAULpJgJP8BfkkzuzfQJ+DRR4W3tyPFBeQAYKl1A+xbZhu006J8smuR8lBvQWJ31yRXFSmfYvWew==}
+  ngx-indexed-db@23.2.0:
+    resolution: {integrity: sha512-LAJnKTJo7kBslK6SEPFIduDwS/J34RnR+yxIcw4zAfLbn+P8sd6IGIgUidCm+T/NOp6y6/+mHVl8+lSS09H95g==}
     peerDependencies:
       '@angular/common': '>=16.0.0 <23.0.0'
       '@angular/core': '>=16.0.0 <23.0.0'
@@ -14171,7 +14171,7 @@ snapshots:
     dependencies:
       type-fest: 2.19.0
 
-  ngx-indexed-db@23.1.1(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2):
+  ngx-indexed-db@23.2.0(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2):
     dependencies:
       '@angular/common': 22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2)
       '@angular/core': 22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2)

@@ -75,7 +75,7 @@
     "js-md5": "0.11.0",
     "music-metadata": "13.0.4",
     "musicbrainz-api": "2.0.1",
-    "ngx-indexed-db": "23.1.1",
+    "ngx-indexed-db": "23.2.0",
     "ngx-webstorage": "22.0.0",
     "node-vibrant": "4.0.4",
     "rxjs": "7.8.2"
