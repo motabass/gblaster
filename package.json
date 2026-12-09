@@ -124,7 +124,7 @@
     "firebase-tools": "15.37.0",
     "husky": "9.1.7",
     "jsdom": "31.0.1",
-    "knip": "6.50.0",
+    "knip": "6.55.0",
     "lint-staged": "17.6.3",
     "nx": "24.1.0",
     "nx-stylelint": "19.0.0",
