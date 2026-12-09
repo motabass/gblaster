@@ -225,8 +225,8 @@ importers:
         specifier: 0.11.0
         version: 0.11.0
       music-metadata:
-        specifier: 13.0.4
-        version: 13.0.4(supports-color@8.1.1)
+        specifier: 13.2.2
+        version: 13.2.2(supports-color@8.1.1)
       musicbrainz-api:
         specifier: 2.0.1
         version: 2.0.1(supports-color@8.1.1)
@@ -6165,9 +6165,9 @@ packages:
   msgpackr@1.12.1:
     resolution: {integrity: sha512-4EUH9tQHnMmEgzW/MdAP0KIfa1T9AF+htl0ffe2n5vb2EKn9y2co8ccpgWko6S52Jy1PQZKwRnx5/KkYjtd9MQ==}
 
-  music-metadata@13.0.4:
-    resolution: {integrity: sha512-mQ/G85qt2deSYjktizgi/6GCsbuvosVzi5phLj+y3Hze7A9byDJACXzMgOneEDBE5n2gbJ9S4bPOzpvAew2F7w==}
-    engines: {node: '>=22'}
+  music-metadata@13.2.2:
+    resolution: {integrity: sha512-LFyXdq4EW8Knfx/mZ22DKgnhzIZJm0YyMSIWk6wbNjWwBRW9ELx94u03c8LYS3arI/u0OEB3JmXqrUW20iW3WA==}
+    engines: {node: '>=20'}
 
   musicbrainz-api@2.0.1:
     resolution: {integrity: sha512-1kW+YjIcpyFRCQAqX9vZ/Gv6dBJ2skb5oEfEWp1fngsDPkLlloJkkgy1qutU+rvPa5vhfoFVPWCSEhjSeukciQ==}
@@ -14103,11 +14103,10 @@ snapshots:
       msgpackr-extract: 3.0.7
     optional: true
 
-  music-metadata@13.0.4(supports-color@8.1.1):
+  music-metadata@13.2.2(supports-color@8.1.1):
     dependencies:
       '@borewit/text-codec': 0.2.3
       '@tokenizer/token': 0.3.0
-      content-type: 3.1.1
       debug: 4.4.3(supports-color@8.1.1)
       media-typer: 2.0.0
       strtok3: 10.8.0
