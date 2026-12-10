@@ -228,8 +228,8 @@ importers:
         specifier: 13.2.2
         version: 13.2.2(supports-color@8.1.1)
       musicbrainz-api:
-        specifier: 2.0.1
-        version: 2.0.1(supports-color@8.1.1)
+        specifier: 2.1.0
+        version: 2.1.0(supports-color@8.1.1)
       ngx-indexed-db:
         specifier: 23.2.0
         version: 23.2.0(@angular/common@22.3.2(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.2(@angular/compiler@22.3.2)(rxjs@7.8.2))(rxjs@7.8.2)
@@ -4799,6 +4799,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -6365,8 +6366,8 @@ packages:
     resolution: {integrity: sha512-LFyXdq4EW8Knfx/mZ22DKgnhzIZJm0YyMSIWk6wbNjWwBRW9ELx94u03c8LYS3arI/u0OEB3JmXqrUW20iW3WA==}
     engines: {node: '>=20'}
 
-  musicbrainz-api@2.0.1:
-    resolution: {integrity: sha512-1kW+YjIcpyFRCQAqX9vZ/Gv6dBJ2skb5oEfEWp1fngsDPkLlloJkkgy1qutU+rvPa5vhfoFVPWCSEhjSeukciQ==}
+  musicbrainz-api@2.1.0:
+    resolution: {integrity: sha512-EYtJp8Bltu5nVkechHRo5yr22xexRsg4GbTQtgwuTSjiolIAjsyx26VlKae1kD1Ivp+gv9D8hhpgvafGx/XESw==}
     engines: {node: '>=20.0.0'}
 
   mute-stream@2.0.0:
@@ -14513,7 +14514,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  musicbrainz-api@2.0.1(supports-color@8.1.1):
+  musicbrainz-api@2.1.0(supports-color@8.1.1):
     dependencies:
       debug: 4.4.3(supports-color@8.1.1)
       http-status-codes: 2.3.0
