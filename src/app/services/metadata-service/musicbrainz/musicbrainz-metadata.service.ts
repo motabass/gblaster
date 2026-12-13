@@ -2,7 +2,7 @@ import { Service } from '@angular/core';
 import type { MediaTags } from '../../media-tags/media-tags.service';
 import type { RemoteCoverArtUrls } from '../metadata.service';
 import type { IRecording, IRelease } from 'musicbrainz-api';
-import { CoverArtArchiveApi, CoverArtArchiveApiError, MusicBrainzApi } from 'musicbrainz-api';
+import { CoverArtArchiveApi, CoverArtArchiveApiError, findFrontImage, MusicBrainzApi } from 'musicbrainz-api';
 import { ensureHttps, escapeLuceneQueryString } from '../metadata-helper';
 import type { CoverArtSearchResponse, CoverArtSearchResult } from '../cover-art-search';
 import { COVER_ART_SEARCH_LIMIT } from '../cover-art-search';
@@ -102,7 +102,7 @@ export class MusicbrainzMetadataService {
     for (const release of releases) {
       try {
         const covers = await this.#coverArtArchiveApi.getReleaseGroupCovers(release.id);
-        const image = covers.images?.find((item) => item.front) ?? covers.images?.[0];
+        const image = findFrontImage(covers) ?? covers?.images?.[0];
         if (!image) continue;
         results.push({
           id: release.id,
@@ -169,27 +169,14 @@ export class MusicbrainzMetadataService {
     try {
       const coverData = await this.#coverArtArchiveApi.getReleaseGroupCovers(releaseGroupId);
 
-      if (!coverData.images?.length) {
-        return undefined;
-      }
-
-      // First try to find a front cover
-      let coverImage = coverData.images.find((image) => image.front);
-
-      // If no front cover is available, use any image
-      if (!coverImage && coverData.images.length > 0) {
-        coverImage = coverData.images[0];
-      }
-
+      const coverImage = findFrontImage(coverData) ?? coverData?.images?.[0];
       if (!coverImage) {
         return undefined;
       }
 
-      // Create a fallback chain for thumbnails
       const thumb =
         coverImage.thumbnails['500'] || coverImage.thumbnails.large || coverImage.thumbnails.small || coverImage.image;
 
-      // Use large thumbnail or fall back to the full image
       const original = coverImage.thumbnails.large || coverImage.image;
 
       return {
