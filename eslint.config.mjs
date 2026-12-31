@@ -214,7 +214,8 @@ export default [
       'sonarjs/no-same-line-conditional': 'off',
       'sonarjs/no-element-overwrite': 'off',
       'sonarjs/code-eval': 'off',
-      'unicorn/single-line-block-comment-style': 'off'
+      'unicorn/single-line-block-comment-style': 'off',
+      'unicorn/no-magic-escape-sequences': 'off'
     }
   },
   packageJson.configs.recommended,
