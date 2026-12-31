@@ -105,7 +105,7 @@
     "@typescript-eslint/parser": "8.76.0",
     "@typescript-eslint/utils": "8.76.0",
     "@vitest/coverage-v8": "5.1.2",
-    "@vitest/eslint-plugin": "1.6.28",
+    "@vitest/eslint-plugin": "1.6.30",
     "angular-eslint": "22.8.0",
     "auto-changelog": "2.7.0",
     "esbuild-visualizer": "0.7.0",
