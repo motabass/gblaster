@@ -26,6 +26,7 @@ export const COMMON_SCALAR_FIELDS = {
   discTotal: 'number',
   year: 'number',
   date: 'text',
+  recordingDate: 'text',
   originalDate: 'text',
   originalYear: 'number',
   releaseDate: 'text',
