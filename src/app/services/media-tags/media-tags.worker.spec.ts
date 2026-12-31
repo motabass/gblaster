@@ -19,7 +19,8 @@ describe('metadata worker', () => {
     native: { ID3: [{ id: 'TXXX', value: 'custom' }] },
     nativeTyped: {},
     format: { tagTypes: [], trackInfo: [] },
-    quality: { warnings: [] }
+    quality: { warnings: [] },
+    tracks: []
   };
   let worker: MediaTagsWorker;
 
